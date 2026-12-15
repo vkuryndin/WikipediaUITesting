@@ -27,15 +27,8 @@ case "${1:-}" in
       exit 1
     fi
     ;;
-  verify)
-    echo 'One or more matrix jobs failed or did not produce the expected results.' >&2
-    exit 1
-    ;;
   status)
     mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
-    ;;
-  ready)
-    echo 'ready=true' >> "$GITHUB_OUTPUT"
     ;;
   *) echo "Unknown command: ${1:-}" >&2; exit 2 ;;
 esac

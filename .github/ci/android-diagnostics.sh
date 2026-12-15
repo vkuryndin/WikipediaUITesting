@@ -78,7 +78,7 @@ report_error() {
 }
 trap 'report_error "$?" "$LINENO"' ERR
 
-stage 'Runner resources'
+stage 'Inspect runner resources'
 { uname -a; lscpu; free -h; df -h; ls -l /dev/kvm; } 2>&1 | tee "$LOG/runner.txt"
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is missing}}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -93,7 +93,7 @@ test -w /dev/kvm
 stage 'Install Linux emulator dependencies'
 bash .github/ci/android-setup.sh dependencies 2>&1 | tee "$LOG/linux-dependencies.log"
 
-stage 'Verify SDK and command-line tools'
+stage 'Update Android SDK command-line tools'
 bash .github/ci/android-setup.sh sdk 2>&1 | tee "$LOG/sdk-setup.log"
 SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 AVD_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
@@ -185,6 +185,6 @@ done
 
 stage 'Install Appium and download Wikipedia APK'
 bash .github/ci/android-setup.sh install 2>&1 | tee "$LOG/appium-install.log"
-stage 'Run existing mobile tests'
+stage 'Run Android UI tests'
 bash .github/ci/mobile.sh 2>&1 | tee "$LOG/mobile-tests.log"
-stage 'Completed'
+stage 'Android UI tests completed'

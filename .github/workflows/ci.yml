@@ -1,4 +1,4 @@
-name: CI
+name: Full CI with Allure reports
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   web:
-    name: Web / ${{ matrix.environment }}
+    name: Web UI / ${{ matrix.environment }} (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -41,21 +41,24 @@ jobs:
             browser: chrome
             emulation: 'true'
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
-      - name: Run web tests
+      - name: Set up Gradle and cache dependencies
+        uses: gradle/actions/setup-gradle@v5
+      - name: Run web UI tests
         if: ${{ matrix.environment != 'edge' }}
         env:
           BROWSER: ${{ matrix.browser }}
           EMULATION: ${{ matrix.emulation }}
         run: bash .github/ci/web.sh
-      - name: Run Edge tests on Windows
+      - name: Run Edge UI tests on Windows
         if: ${{ matrix.environment == 'edge' }}
         shell: pwsh
         run: ./.github/ci/edge.ps1
@@ -74,6 +77,7 @@ jobs:
             build/reports/tests/
             build/test-results/
             build/ci-diagnostics/
+            build/ui-diagnostics/
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -81,7 +85,7 @@ jobs:
   mobile:
     needs: web
     if: ${{ !cancelled() }}
-    name: Android / API ${{ matrix.api }}
+    name: Android UI / API ${{ matrix.api }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -94,18 +98,22 @@ jobs:
           - api: 37
             sdk: '37.0'
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
-      - uses: actions/setup-node@v6
+      - name: Set up Gradle and cache dependencies
+        uses: gradle/actions/setup-gradle@v5
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - name: Run Android tests
+      - name: Start Android emulator and run UI tests
         env:
           SDK_API: ${{ matrix.sdk }}
         run: bash .github/ci/android-diagnostics.sh
@@ -132,18 +140,21 @@ jobs:
   api:
     needs: mobile
     if: ${{ !cancelled() }}
-    name: API
+    name: API / REST Assured
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
+      - name: Set up Gradle and cache dependencies
+        uses: gradle/actions/setup-gradle@v5
       - name: Run API tests
         run: bash gradlew --no-daemon apiTest
       - name: Record job result
@@ -166,7 +177,7 @@ jobs:
           overwrite: true
 
   report:
-    name: Allure report
+    name: Allure report generation
     needs: [web, mobile, api]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
@@ -175,16 +186,18 @@ jobs:
       contents: read
       actions: read
     outputs:
-      ready: ${{ steps.ready.outputs.ready }}
       complete: ${{ steps.results.outputs.complete }}
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v7
+      - name: Download test results
+        uses: actions/download-artifact@v7
         with:
           pattern: results-*
           path: ci-artifacts
@@ -219,28 +232,28 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ steps.generate.outputs.path }}
-      - name: Mark report ready
-        id: ready
-        run: bash .github/ci/report.sh ready
 
   regression-status:
-    name: Regression status
+    name: Regression validation
     needs: report
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Verify matrix completeness
-        if: ${{ needs.report.outputs.complete != 'true' }}
-        run: bash .github/ci/report.sh verify
+      - name: Verify all expected tests passed
+        env:
+          COMPLETE: ${{ needs.report.outputs.complete }}
+        run: |
+          if [[ "$COMPLETE" != true ]]; then
+            echo '::error::One or more matrix jobs failed or did not produce all expected passing tests.'
+            exit 1
+          fi
+          echo 'All expected tests passed.'
 
   pages:
     name: Publish Allure to GitHub Pages
     needs: report
-    if: ${{ !cancelled() && needs.report.outputs.ready == 'true' && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
