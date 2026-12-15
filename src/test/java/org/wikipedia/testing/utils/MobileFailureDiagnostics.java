@@ -23,12 +23,21 @@ public final class MobileFailureDiagnostics {
             return;
         }
         try {
-            Files.writeString(directory.resolve("page.xml"), driver.getPageSource());
+            String pageSource = driver.getPageSource();
+            if (pageSource != null) {
+                Path page = directory.resolve("page.xml");
+                Files.writeString(page, pageSource);
+                AllureAttachments.attachFile(page, "text/plain");
+            } else {
+                System.err.println("Cannot save Android page source: empty response");
+            }
         } catch (IOException | RuntimeException e) {
             System.err.println("Cannot save Android page source: " + e.getMessage());
         }
         try {
-            Files.write(directory.resolve("screenshot.png"), driver.getScreenshotAs(OutputType.BYTES));
+            Path screenshot = directory.resolve("screenshot.png");
+            Files.write(screenshot, driver.getScreenshotAs(OutputType.BYTES));
+            AllureAttachments.attachFile(screenshot, "image/png");
         } catch (IOException | RuntimeException e) {
             System.err.println("Cannot save Android screenshot: " + e.getMessage());
         }

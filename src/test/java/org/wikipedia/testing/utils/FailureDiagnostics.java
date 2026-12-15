@@ -46,6 +46,9 @@ public final class FailureDiagnostics {
     private static void saveFile(Path path, FileWriter writer) {
         try {
             writer.write(path);
+            String contentType = path.toString().endsWith(".png")
+                    ? "image/png" : "text/plain";
+            AllureAttachments.attachFile(path, contentType);
         } catch (IOException | RuntimeException e) {
             System.err.println("Failed to save diagnostics " + path + ": " + e.getMessage());
         }

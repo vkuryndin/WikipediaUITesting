@@ -1,5 +1,6 @@
 package org.wikipedia.testing.steps;
 
+import io.qameta.allure.Allure;
 import org.openqa.selenium.WebDriver;
 import org.wikipedia.testing.pages.web.ArticlePage;
 import org.wikipedia.testing.pages.web.HomePage;
@@ -13,14 +14,18 @@ public final class WebTestSteps {
     }
 
     public HomePage openHomePage() {
-        HomePage homePage = new HomePage(driver);
-        homePage.open();
-        return homePage;
+        return Allure.step("Open Wikipedia home page", () -> {
+            HomePage homePage = new HomePage(driver);
+            homePage.open();
+            return homePage;
+        });
     }
 
     public ArticlePage openArticle(String query) {
-        HomePage homePage = openHomePage();
-        homePage.search(query);
-        return new ArticlePage(driver);
+        return Allure.step("Open article: " + query, () -> {
+            HomePage homePage = openHomePage();
+            homePage.search(query);
+            return new ArticlePage(driver);
+        });
     }
 }

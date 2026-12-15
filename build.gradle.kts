@@ -39,7 +39,18 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.withType<Test>().configureEach {
-    useTestNG()
+    val suite = when (name) {
+        "test" -> "Web UI"
+        "mobileTest" -> "Mobile UI"
+        "apiTest" -> "API"
+        else -> name
+    }
+    useTestNG {
+        suiteName = "Wikipedia"
+        testName = suite
+    }
+    systemProperty("allure.results.directory",
+        layout.buildDirectory.dir("allure-results").get().asFile.absolutePath)
     System.getProperties().forEach { key, value ->
         if (key.toString().startsWith("web.") ||
             key.toString().startsWith("mobile.") ||
@@ -61,6 +72,7 @@ tasks.withType<Test>().configureEach {
 tasks.named<Test>("test") {
     exclude("**/tests/mobile/**")
     exclude("**/tests/api/**")
+    outputs.upToDateWhen { false }
 }
 
 tasks.register<Test>("mobileTest") {

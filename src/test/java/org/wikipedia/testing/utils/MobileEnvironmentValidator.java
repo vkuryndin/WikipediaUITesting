@@ -86,13 +86,13 @@ public final class MobileEnvironmentValidator {
             throw failure("Appium status endpoint " + endpoint + " returned HTTP "
                     + response.statusCode() + ". Verify server URL and base path.");
         }
-        Map<?, ?> status;
+        Object status;
         try {
-            status = new Json().toType(response.body(), Map.class);
+            status = new Json().toType(response.body(), Object.class);
         } catch (RuntimeException e) {
             throw failure("Invalid JSON from Appium status endpoint: " + endpoint, e);
         }
-        if (status == null || !(status.get("value") instanceof Map<?, ?> value)
+        if (!(status instanceof Map<?, ?> statusMap) || !(statusMap.get("value") instanceof Map<?, ?> value)
                 || !(value.get("ready") instanceof Boolean ready)) {
             throw failure("Unexpected Appium status response at " + endpoint + ".");
         }
@@ -110,8 +110,8 @@ public final class MobileEnvironmentValidator {
                 ? Path.of(System.getProperty("user.home"), ".appium") : Path.of(appiumHome);
         Path manifest = home.resolve("node_modules/appium-uiautomator2-driver/package.json");
         try {
-            Map<?, ?> metadata = new Json().toType(Files.readString(manifest), Map.class);
-            if (metadata != null && metadata.get("version") != null) {
+            Object manifestData = new Json().toType(Files.readString(manifest), Object.class);
+            if (manifestData instanceof Map<?, ?> metadata && metadata.get("version") != null) {
                 info("UiAutomator2 driver (local package): " + metadata.get("version"));
                 return;
             }

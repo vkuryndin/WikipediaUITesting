@@ -17,7 +17,7 @@ public final class MobileNavigationTest extends BaseMobileTest {
 
     @Test(description = "Open application settings", groups = {"smoke", "regression"})
     public void shouldOpenSettings() {
-        SettingsPage settings = steps.main().openSettings();
+        SettingsPage settings = steps.returnToMain().openSettings();
         assertEquals(settings.getTitle(), "Settings");
         assertTrue(settings.hasLanguageSetting(), "Wikipedia languages setting is absent");
     }
