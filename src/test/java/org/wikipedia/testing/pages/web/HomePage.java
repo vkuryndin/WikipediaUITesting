@@ -2,6 +2,7 @@ package org.wikipedia.testing.pages.web;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -52,11 +53,19 @@ public class HomePage extends BaseWebPage {
             if (driver.findElements(DONATION_MINIMIZE).stream().anyMatch(WebElement::isDisplayed)) {
                 click(DONATION_MINIMIZE);
                 waitInvisible(DONATION_BANNER);
+                try {
+                    click(locator);
+                    return;
+                } catch (ElementClickInterceptedException stillBlocked) {
+                    if (!driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
+                        throw stillBlocked;
+                    }
+                }
             } else if (!driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
                 throw error;
             }
             if (driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
-                click(DONATION_CLOSE);
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", waitClickable(DONATION_CLOSE));
                 waitInvisible(DONATION_CLOSE);
             }
             click(locator);
