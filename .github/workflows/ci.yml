@@ -54,33 +54,16 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
           EMULATION: ${{ matrix.emulation }}
-        run: |
-          mkdir -p build/ci-diagnostics
-          case "$BROWSER" in
-            chrome) google-chrome --version ;;
-            firefox) firefox --version ;;
-          esac | tee build/ci-diagnostics/browser.txt
-          bash gradlew --no-daemon test -Dweb.headless=true \
-            "-Dweb.browser=$BROWSER" "-Dweb.mobile.emulation=$EMULATION" "-PwebForks=1"
+        run: bash .github/ci/web.sh
       - name: Run Edge tests on Windows
         if: ${{ matrix.environment == 'edge' }}
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force build/ci-diagnostics | Out-Null
-          $browser = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
-          if (-not (Test-Path $browser)) {
-            $browser = Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'
-          }
-          (Get-Item $browser).VersionInfo.ProductVersion | Tee-Object -FilePath build/ci-diagnostics/browser.txt
-          & (Join-Path $env:EDGEWEBDRIVER 'msedgedriver.exe') --version | Tee-Object -FilePath build/ci-diagnostics/driver.txt
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & .\gradlew.bat --no-daemon test '-Dweb.browser=edge' '-Dweb.headless=true' '-Dweb.mobile.emulation=false' '-PwebForks=1'
-          exit $LASTEXITCODE
+        run: ./.github/ci/edge.ps1
       - name: Record job result
         if: ${{ always() }}
         env:
           STATUS: ${{ job.status }}
-        run: mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
+        run: bash .github/ci/report.sh status
       - name: Upload test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
@@ -123,42 +106,13 @@ jobs:
         with:
           node-version: '24'
       - name: Enable KVM
-        run: |
-          test -e /dev/kvm
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          sudo chmod 666 /dev/kvm
+        run: bash .github/ci/android-setup.sh kvm
       - name: Install Appium and Wikipedia APK
-        run: |
-          npm install --global appium@4.1.0
-          appium driver install uiautomator2@10.8.6
-          appium driver list --installed
-          curl --fail --silent --show-error --location --retry 3 \
-            'https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50624-r-2026-12-11.apk' \
-            -o "$RUNNER_TEMP/wikipedia.apk"
+        run: bash .github/ci/android-setup.sh install
       - name: Verify Android SDK packages
         env:
           SDK_API: ${{ matrix.sdk }}
-        run: |
-          mkdir -p build/ci-diagnostics
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is missing}}"
-          SDK_MANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$SDK_MANAGER" ]]; then
-            SDK_MANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          fi
-          if [[ -z "$SDK_MANAGER" || ! -x "$SDK_MANAGER" ]]; then
-            echo 'Android SDK command-line tools not found' | tee build/ci-diagnostics/sdk-packages.txt
-            exit 1
-          fi
-          echo "$(dirname "$SDK_MANAGER")" >> "$GITHUB_PATH"
-          "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --list --channel=0 2>&1 | tee build/ci-diagnostics/sdk-packages.txt
-          for package in "platforms;android-$SDK_API" "system-images;android-$SDK_API;google_apis_playstore;x86_64"; do
-            if ! awk -F '|' -v pkg="$package" '{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); if ($1 == pkg) found=1} END {exit !found}' build/ci-diagnostics/sdk-packages.txt; then
-              echo "Required stable Android SDK package is unavailable: $package" | tee -a build/ci-diagnostics/sdk-packages.txt
-              exit 1
-            fi
-          done
+        run: bash .github/ci/android-setup.sh sdk
       - name: Run Android tests
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
@@ -176,7 +130,7 @@ jobs:
         if: ${{ always() }}
         env:
           STATUS: ${{ job.status }}
-        run: mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
+        run: bash .github/ci/report.sh status
       - name: Upload test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
@@ -212,7 +166,7 @@ jobs:
         if: ${{ always() }}
         env:
           STATUS: ${{ job.status }}
-        run: mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
+        run: bash .github/ci/report.sh status
       - name: Upload test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
@@ -251,78 +205,14 @@ jobs:
           path: ci-artifacts
       - name: Prepare Allure results
         id: results
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import shutil
-          from pathlib import Path
-
-          expected = {'chrome': 17, 'firefox': 17, 'edge': 17, 'chrome-mobile': 17,
-                      'android-36': 11, 'android-37': 11, 'api': 5}
-          counts = {}
-          complete = True
-          rows = ['## Regression results', '', '| Environment | Actual / expected | Job status |',
-                  '|---|---:|---|']
-          for environment, count in expected.items():
-              artifact = Path('ci-artifacts') / ('results-' + environment)
-              source = artifact / 'allure-results'
-              status_file = artifact / 'ci-diagnostics/status.txt'
-              status = status_file.read_text().strip() if status_file.exists() else 'missing'
-              target = Path('ci-results') / environment
-              target.mkdir(parents=True, exist_ok=True)
-              actual = 0
-              if source.is_dir():
-                  shutil.copytree(source, target, dirs_exist_ok=True)
-                  for path in target.glob('*-result.json'):
-                      result = json.loads(path.read_text(encoding='utf-8'))
-                      labels = result.setdefault('labels', [])
-                      labels[:] = [label for label in labels if label.get('name') != 'ciEnvironment']
-                      labels.append({'name': 'ciEnvironment', 'value': environment})
-                      path.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
-                      actual += 1
-              counts[environment] = actual
-              rows.append(f'| {environment} | {actual} / {count} | {status} |')
-              if actual != count or status != 'success':
-                  complete = False
-          rows.append(f'| **Total** | **{sum(counts.values())} / {sum(expected.values())}** | |')
-          if not complete:
-              rows.append('\nSome jobs failed or did not return all expected results. See the original job logs and artifacts.')
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write('\n'.join(rows) + '\n')
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'complete={str(complete).lower()}\n')
-          if not sum(counts.values()):
-              raise SystemExit('No test results were produced; keeping the previous published Allure report.')
-          PY
+        run: python3 .github/ci/prepare-results.py
       - name: Restore previous Allure history
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p ci-history
-          prior=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?name=allure-history&per_page=100" \
-            | jq -r --arg branch "$GITHUB_REF_NAME" --arg run "$GITHUB_RUN_ID" \
-              '[.[].artifacts[] | select(.expired == false and .workflow_run != null and .workflow_run.head_branch == $branch and (.workflow_run.id|tostring) != $run)] | sort_by(.created_at) | last | .workflow_run.id // empty')
-          if [[ -n "$prior" ]]; then
-            gh run download "$prior" --name allure-history --dir ci-history
-            test -s ci-history/history.jsonl
-          else
-            echo 'First run or no unexpired history artifact.'
-          fi
+        run: bash .github/ci/report.sh history
       - name: Generate unified Allure report
         id: generate
-        run: |
-          npm install --global allure@3.34.1
-          allure generate --config .github/allure/allurerc.mjs ci-results/*
-          test -s ci-history/history.jsonl
-          if [[ -f allure-report/index.html ]]; then
-            echo 'path=allure-report' >> "$GITHUB_OUTPUT"
-          elif [[ -f allure-report/awesome/index.html ]]; then
-            echo 'path=allure-report/awesome' >> "$GITHUB_OUTPUT"
-          else
-            echo 'Allure did not produce an index.html' >&2
-            exit 1
-          fi
+        run: bash .github/ci/report.sh generate
       - name: Save Allure report
         uses: actions/upload-artifact@v7
         with:
@@ -346,13 +236,10 @@ jobs:
           path: ${{ steps.generate.outputs.path }}
       - name: Mark report ready
         id: ready
-        run: echo 'ready=true' >> "$GITHUB_OUTPUT"
+        run: bash .github/ci/report.sh ready
       - name: Verify matrix completeness
         if: ${{ steps.results.outputs.complete != 'true' }}
-        run: |
-          echo 'One or more matrix jobs failed or did not produce the expected results.' >&2
-          exit 1
-
+        run: bash .github/ci/report.sh verify
   pages:
     name: Publish Allure to GitHub Pages
     needs: report
