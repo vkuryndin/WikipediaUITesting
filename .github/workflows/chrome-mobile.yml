@@ -14,7 +14,7 @@ jobs:
   chrome-mobile:
     name: Web / chrome-mobile
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
@@ -24,6 +24,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+      - name: Prepare Gradle dependencies
+        shell: bash
+        run: bash .github/ci/gradle-dependencies.sh
       - name: Run web tests
         env:
           BROWSER: chrome

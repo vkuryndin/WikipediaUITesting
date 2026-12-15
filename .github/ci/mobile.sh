@@ -106,6 +106,6 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-bash gradlew --no-daemon mobileTest \
+bash gradlew --no-daemon --offline mobileTest \
   "-Dmobile.adb.path=$ADB" "-Dmobile.udid=$DEVICE" \
   "-Dmobile.device.name=$DEVICE" -Dmobile.wait.for.idle.timeout.ms=2000

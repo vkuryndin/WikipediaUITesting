@@ -18,7 +18,7 @@ jobs:
   web:
     name: Web / ${{ matrix.environment }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -49,6 +49,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+      - name: Prepare Gradle dependencies
+        shell: bash
+        run: bash .github/ci/gradle-dependencies.sh
       - name: Run web tests
         if: ${{ matrix.environment != 'edge' }}
         env:
@@ -74,6 +77,7 @@ jobs:
             build/reports/tests/
             build/test-results/
             build/ci-diagnostics/
+            build/ui-diagnostics/
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -83,7 +87,7 @@ jobs:
     if: ${{ !cancelled() }}
     name: Android / API ${{ matrix.api }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -102,6 +106,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+      - name: Prepare Gradle dependencies
+        shell: bash
+        run: bash .github/ci/gradle-dependencies.sh
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -135,7 +142,7 @@ jobs:
     if: ${{ !cancelled() }}
     name: API
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -145,8 +152,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+      - name: Prepare Gradle dependencies
+        shell: bash
+        run: bash .github/ci/gradle-dependencies.sh
       - name: Run API tests
-        run: bash gradlew --no-daemon apiTest
+        run: bash gradlew --no-daemon --offline apiTest
       - name: Record job result
         if: ${{ always() }}
         env:

@@ -23,7 +23,7 @@ jobs:
   android-37:
     name: Android 17 / ${{ inputs.mode }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -34,6 +34,10 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
         if: ${{ inputs.mode == 'mobile-tests' }}
+      - name: Prepare Gradle dependencies
+        if: ${{ inputs.mode == 'mobile-tests' }}
+        shell: bash
+        run: bash .github/ci/gradle-dependencies.sh
       - uses: actions/setup-node@v6
         if: ${{ inputs.mode == 'mobile-tests' }}
         with:
