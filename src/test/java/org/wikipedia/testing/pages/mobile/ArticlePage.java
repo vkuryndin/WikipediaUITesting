@@ -54,6 +54,13 @@ public final class ArticlePage extends BaseMobilePage {
         });
     }
 
+    public String getDocumentTitle(String expectedTitle) {
+        // Reopened articles may expose the document title without accessible heading nodes.
+        By document = By.xpath(within("page_contents_container")
+                + "//android.webkit.WebView[@text=" + literal(expectedTitle) + "]");
+        return visible(document).getText();
+    }
+
     public boolean hasRussianText() {
         // Check actual article content; the title Java alone does not identify the language.
         return wait.until(d -> d.findElements(ARTICLE_TEXT).stream()

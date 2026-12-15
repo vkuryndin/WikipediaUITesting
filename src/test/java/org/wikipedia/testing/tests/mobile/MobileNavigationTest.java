@@ -15,7 +15,7 @@ public final class MobileNavigationTest extends BaseMobileTest {
     public void shouldOpenArticleFromHistory() {
         ArticlePage article = steps.openArticle(JAVA_QUERY, JAVA_TITLE);
         MainPage main = article.goHome();
-        assertEquals(main.openHistoryArticle(JAVA_TITLE).getHeading(JAVA_TITLE), JAVA_TITLE);
+        assertEquals(main.openHistoryArticle(JAVA_TITLE).getDocumentTitle(JAVA_TITLE), JAVA_TITLE);
     }
 
     @Test(description = "Open application settings", groups = {"smoke", "regression"})
