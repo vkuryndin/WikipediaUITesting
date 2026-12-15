@@ -1,0 +1,50 @@
+name: Chrome Mobile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikipedia-full-regression
+  cancel-in-progress: false
+
+jobs:
+  chrome-mobile:
+    name: Web / chrome-mobile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Run web tests
+        env:
+          BROWSER: chrome
+          EMULATION: 'true'
+        run: bash .github/ci/web.sh
+      - name: Record job result
+        if: ${{ always() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: bash .github/ci/report.sh status
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-chrome-mobile
+          path: |
+            build/allure-results/
+            build/reports/tests/
+            build/test-results/
+            build/ci-diagnostics/
+            build/ui-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
