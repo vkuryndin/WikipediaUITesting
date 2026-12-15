@@ -1,6 +1,6 @@
 # Настройка окружения на Windows
 
-Инструкция описывает установку и запуск веб-, мобильных и API-тестов WikipediaUITesting в Windows 10 x64. Все команды выполняются в PowerShell.
+Я разрабатывал проект и запускал автоматизированные тесты в Windows 10 x64, поэтому инструкция по настройке окружения и запуску тестов подготовлена для этой операционной системы. Все команды приведены для PowerShell.
 
 ## 1. Программное обеспечение
 
@@ -178,7 +178,7 @@ adb start-server
 adb devices -l
 ```
 
-## 7. Установка Wikipedia
+## 7. Установка приложения Wikipedia
 
 Скачайте APK с [официального сайта Wikimedia](https://releases.wikimedia.org/mobile/android/wikipedia/stable/). Для тестирования использована версия `50624-r-2026-12-11`, файл `wikipedia-50624-r-2026-12-11.apk`.
 
@@ -278,7 +278,7 @@ mobile.new.command.timeout.seconds=120
 .\gradlew.bat mobileTest
 ```
 
-Перед созданием сессии Appium класс `MobileEnvironmentValidator` проверяет Java, доступность Appium Server, ADB, подключение и загрузку устройства, наличие Wikipedia. В консоль выводятся версии сервера, локального пакета UiAutomator2 (при наличии), ADB, Android, API Level и Wikipedia, а также модель устройства и ABI.
+Перед созданием сессии Appium класс `MobileEnvironmentValidator` проверяет Java, доступность Appium Server, ADB, подключение и загрузку устройства, наличие Wikipedia. В консоль выводятся версии сервера, драйвера UiAutomator2 (если удалось определить его версию), ADB, Android, API Level и Wikipedia, а также модель устройства и ABI.
 
 Успешная проверка завершается сообщением:
 
@@ -362,7 +362,8 @@ allure open
 |---|---|
 | `web.base.url`, `web.article.base.url` | `https://www.wikipedia.org/`, `https://en.wikipedia.org` |
 | `web.browser`, `web.headless` | `chrome`, `false` |
-| `web.timeout.seconds` | 20 |
+| `web.timeout.seconds` | 20 (ожидание элементов) |
+| `web.page.load.timeout.seconds` | 300 (загрузка страницы) |
 | `web.window.width`, `web.window.height` | 1920, 1080 |
 | `web.mobile.emulation` | `false`, поддерживается Chrome |
 | `web.mobile.width`, `web.mobile.height`, `web.mobile.pixel.ratio` | 390, 844, 3 |

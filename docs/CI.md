@@ -6,7 +6,7 @@ GitHub Actions автоматизирует компиляцию, контрол
 
 | Workflow | Файл | Триггер | Назначение |
 |---|---|---|---|
-| General Build | [`build.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml) | Push, Pull Request, вручную | Компиляция, PMD, CPD, OSV, бейдж Vulnerabilities |
+| General Build | [`build.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml) | Push, Pull Request, вручную | Компиляция, PMD, CPD, OSV, тесты валидатора регрессии, бейдж Vulnerabilities |
 | Full CI with Allure reports | [`ci.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) | Вручную | Полная регрессия, Allure, проверка регрессии, GitHub Pages, бейдж Tests |
 | Chrome Mobile Tests | [`chrome-mobile.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/chrome-mobile.yml) | Вручную | Отдельный Web UI в мобильной эмуляции |
 | Android 16 Tests | [`android-16.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/android-16.yml) | Вручную | Android 16 с расширенной диагностикой и мобильными тестами |
@@ -22,7 +22,8 @@ General Build выполняется независимо от тестовых 
 ```mermaid
 flowchart TD
     B0[Push / Pull Request / ручной запуск] --> B1[Java 17 и Gradle cache]
-    B1 --> B2[Компиляция и разрешение зависимостей]
+    B1 --> BT[Тесты валидатора регрессии]
+    BT --> B2[Компиляция и разрешение зависимостей]
     B2 --> B3[Установка PMD]
     B3 --> B4[PMD и CPD]
     B2 --> B5[OSV — при успешной компиляции]
@@ -39,7 +40,7 @@ flowchart TD
     W --> M[Android UI: 2 окружения / 22 сценария]
     M --> A[API: 5 сценариев]
     A --> R[Сбор результатов Web UI, Android UI и API]
-    R --> V[Подсчёт результатов и флаг complete]
+    R --> V[Проверка состава и подсчёт результатов, флаг complete]
     V --> H[Восстановление истории Allure]
     H --> G[Генерация Allure и сохранение артефактов]
     G --> Q[Regression validation]
@@ -89,6 +90,7 @@ General Build запускается при каждом push в любую ве
 
 | Этап | Реализация | Результат |
 |---|---|---|
+| Test regression validation script | `python3 -m unittest discover -s .github/ci -p 'test_*.py' -v` | Модульные тесты валидатора результатов регрессии |
 | Compile tests and resolve dependencies | `build.sh compile` | `compileTestJava`, `ciResolvedDependencies` |
 | Install PMD | `build.sh install-pmd` | PMD 7.30.0 из официального релиза, добавление в PATH |
 | PMD static analysis | `build.sh pmd` | Правила `rulesets/java/quickstart.xml`, classpath тестовых зависимостей, `pmd.txt` |
@@ -109,7 +111,7 @@ Python-скрипт отправляет запросы в OSV API `https://api.
 
 PMD и CPD проверяют `src`. Bash использует `pipefail`, поэтому ошибки инструментов сохраняются при записи вывода через `tee`. Установка PMD и сканирование OSV зависят от успешной компиляции; PMD и CPD запускаются при успешной установке PMD и отсутствии отмены workflow. CPD может выполняться после ошибки PMD. Артефакт качества загружается при любом статусе задания.
 
-General Build выполняет компиляцию проекта, статический анализ кода с помощью PMD и CPD, а также проверку безопасности зависимостей с помощью OSV. Результаты проверок сохраняются в артефактах соответствующего запуска.
+General Build выполняет модульные тесты валидатора регрессии, компиляцию проекта, статический анализ кода с помощью PMD и CPD, а также проверку безопасности прямых и транзитивных Maven-зависимостей с помощью OSV. Результаты проверок сохраняются в артефактах соответствующего запуска.
 
 ## 4. Full CI with Allure reports
 
@@ -178,7 +180,7 @@ Chrome Mobile использует устройство с viewport 390 × 844, 
 1. Проверяет наличие артефактов семи окружений и их `status.txt`.
 2. Копирует `allure-results` в `ci-results/<environment>`.
 3. Добавляет или заменяет метку `ciEnvironment` каждого `*-result.json`.
-4. Подсчитывает фактические и успешные результаты, допустимые и общие пропуски по окружениям; записывает таблицу в Job Summary и выходные значения `complete`, `passed`, `expected`, `skipped`.
+4. Сопоставляет состав результатов каждого окружения с `.github/ci/expected-results.json` по полному имени теста и значениям параметров, выявляет отсутствующие, неожиданные и повторные результаты. Ожидаемое количество вычисляется из этого же файла. Подсчитывает фактические и успешные результаты, допустимые и общие пропуски по окружениям; записывает таблицу и выявленные расхождения в Job Summary и выходные значения `complete`, `passed`, `expected`, `skipped`.
 5. При полном отсутствии результатов останавливает формирование нового отчёта, сохраняя предыдущую опубликованную версию.
 
 `report.sh history` использует GitHub CLI и jq для поиска последнего непросроченного артефакта `allure-history` той же ветки, исключая текущий запуск. При наличии восстанавливается `ci-history/history.jsonl`. Затем `report.sh generate` устанавливает Allure CLI 3.34.1 и выполняет:
@@ -191,7 +193,7 @@ allure generate --config .github/allure/allurerc.mjs ci-results/*
 
 ### Regression validation
 
-Отдельное задание `regression-status` зависит от `report` и проверяет флаг `complete`. Для каждого окружения требуются точное ожидаемое количество результатов, успешное завершение тестового задания и допустимые статусы тестов. Полная регрессия допускает 95 passed или 94 passed и один штатный skipped для `ArticleNavigationTest.shouldNavigateToArticleCategory` в Chrome Mobile с причиной `Category navigation is unavailable in standard mobile view`. Остальные пропуски (включая HTTP 429), ошибки и недостающие результаты приводят к `complete=false`. При `complete != true` проверка завершает работу с ошибкой. Allure формируется и публикуется по общим правилам.
+Отдельное задание `regression-status` зависит от `report` и проверяет флаг `complete`. Для каждого окружения требуются точное соответствие состава и количества результатов файлу `.github/ci/expected-results.json`, успешное завершение тестового задания и допустимые статусы тестов. При изменении состава сценариев или параметров DataProvider необходимо актуализировать этот файл. Полная регрессия допускает 95 passed или 94 passed и один штатный skipped для `ArticleNavigationTest.shouldNavigateToArticleCategory` в Chrome Mobile с причиной `Category navigation is unavailable in standard mobile view`. Остальные пропуски (включая HTTP 429), ошибки, недостающие, неожиданные и дублирующиеся результаты приводят к `complete=false`. При `complete != true` проверка завершает работу с ошибкой. Allure формируется и публикуется по общим правилам.
 
 ### Publish Allure to GitHub Pages
 
