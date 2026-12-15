@@ -57,9 +57,10 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-// Keep the web suite independent of an Android device.
+// Run only web tests in the default test task.
 tasks.named<Test>("test") {
     exclude("**/tests/mobile/**")
+    exclude("**/tests/api/**")
 }
 
 tasks.register<Test>("mobileTest") {
@@ -73,5 +74,15 @@ tasks.register<Test>("mobileTest") {
         showStandardStreams = true
     }
     // Live UI tests must run again even if their source code is unchanged.
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Test>("apiTest") {
+    group = "verification"
+    description = "Run Wikipedia Action API tests via REST Assured"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    include("**/tests/api/**/*Test.class")
+    maxParallelForks = 1
     outputs.upToDateWhen { false }
 }
