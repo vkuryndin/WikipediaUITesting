@@ -21,6 +21,9 @@ public final class ArticlePage extends BaseMobilePage {
     private static final By SAVED_BUTTON = By.xpath(within("design_bottom_sheet") + "//*[@content-desc='Saved']/ancestor::*[@clickable='true'][1]");
     private static final By OVERFLOW = id("page_toolbar_button_show_overflow_menu");
     private static final By ARTICLE_HEADING = By.xpath("(//android.webkit.WebView//*[@resource-id='pcs']/android.view.View[1]/android.widget.TextView[1])[1]");
+    private static final By DONATION_CLOSE = By.xpath(within("dialogContainer")
+            + "[.//*[@resource-id=" + literal(PREFIX + "positiveButton") + " and @text='Donate now']]"
+            + "//*[@resource-id=" + literal(PREFIX + "closeButton") + " and @content-desc='Close']");
     private static final Pattern MATCH_COUNT = Pattern.compile("[1-9]\\d*\\s*/\\s*[1-9]\\d*");
 
     public ArticlePage(AndroidDriver driver) {
@@ -28,14 +31,21 @@ public final class ArticlePage extends BaseMobilePage {
     }
 
     private static By heading(String title) {
-        // Native accessibility tree exposes the loaded HTML heading in a WebView.
-        return By.xpath("//android.webkit.WebView//android.widget.TextView[@heading='true' and @text=" + literal(title) + "]");
+        // WebView versions differ in their accessibility heading attribute.
+        return By.xpath("//android.webkit.WebView//android.widget.TextView[@text=" + literal(title)
+                + " and (@heading='true' or @resource-id=" + literal(title.replace(' ', '_')) + ")]");
     }
 
     public String getHeading(String expectedTitle) {
         // Read the title from the article header across Android WebView versions.
         // Wait for the target article to replace any previous WebView content.
         return wait.until(d -> {
+            for (WebElement close : d.findElements(DONATION_CLOSE)) {
+                if (close.isDisplayed() && close.isEnabled()) {
+                    close.click();
+                    return null;
+                }
+            }
             WebElement heading = d.findElement(ARTICLE_HEADING);
             String actual = heading.getText();
             return expectedTitle.equals(actual) && heading.isDisplayed() ? actual : null;
