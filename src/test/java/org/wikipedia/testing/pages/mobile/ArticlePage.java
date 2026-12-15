@@ -33,14 +33,14 @@ public final class ArticlePage extends BaseMobilePage {
     }
 
     private static By heading(String title) {
-        // WebView versions differ in their accessibility heading attribute.
+        // Разные версии WebView обозначают заголовки через атрибут heading или идентификатор элемента.
         return By.xpath("//android.webkit.WebView//android.widget.TextView[@text=" + literal(title)
                 + " and (@heading='true' or @resource-id=" + literal(title.replace(' ', '_')) + ")]");
     }
 
     public String getHeading(String expectedTitle) {
-        // Read the title from the article header across Android WebView versions.
-        // Wait for the target article to replace any previous WebView content.
+        // Получаем заголовок из содержимого статьи с учётом особенностей разметки WebView.
+        // Ждём появления заголовка нужной статьи после перехода.
         return wait.until(d -> {
             for (WebElement close : d.findElements(DONATION_CLOSE)) {
                 if (close.isDisplayed() && close.isEnabled()) {
@@ -55,14 +55,14 @@ public final class ArticlePage extends BaseMobilePage {
     }
 
     public String getDocumentTitle(String expectedTitle) {
-        // Reopened articles may expose the document title without accessible heading nodes.
+        // При повторном открытии статьи WebView может предоставлять её название только на уровне документа.
         By document = By.xpath(within("page_contents_container")
                 + "//android.webkit.WebView[@text=" + literal(expectedTitle) + "]");
         return visible(document).getText();
     }
 
     public boolean hasRussianText() {
-        // Check actual article content; the title Java alone does not identify the language.
+        // Заголовок Java одинаков в обеих версиях статьи, поэтому дополнительно проверяем текст на кириллице.
         return wait.until(d -> d.findElements(ARTICLE_TEXT).stream()
                 .filter(WebElement::isDisplayed)
                 .map(WebElement::getText)
@@ -114,7 +114,7 @@ public final class ArticlePage extends BaseMobilePage {
     }
 
     public void removeFromDefaultSavedList() {
-        // The save sheet initially saves the article. Toggle its bookmark to undo.
+        // При открытии панели статья сразу сохраняется. Повторное нажатие на закладку отменяет сохранение.
         openSaveSheet();
         click(SAVED_BUTTON);
         invisible(SHEET);

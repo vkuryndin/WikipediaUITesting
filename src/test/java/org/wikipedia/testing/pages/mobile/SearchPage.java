@@ -16,7 +16,7 @@ public final class SearchPage extends BaseMobilePage {
 
     public void search(String query) {
         WebElement input = visible(INPUT);
-        // The Search Wikipedia field is initially focused and shows its hint.
+        // При открытии поиска поле уже находится в фокусе и отображает подсказку.
         if (!Boolean.parseBoolean(input.getAttribute("focused"))) {
             input.click();
         }

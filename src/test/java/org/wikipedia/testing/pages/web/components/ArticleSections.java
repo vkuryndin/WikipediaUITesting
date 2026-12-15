@@ -14,6 +14,7 @@ public final class ArticleSections extends BaseWebPage {
     }
 
     public void navigateTo(String sectionId) {
+        // В мобильной теме Minerva разделы раскрываются отдельными кнопками.
         if (isMinerva()) {
             expandMobileSection(sectionId);
             return;

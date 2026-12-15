@@ -23,7 +23,7 @@ public final class MainPage extends BaseMobilePage {
     }
 
     public void returnToMain() {
-        // Use the explicit Home action on a restored article; Back is a fallback.
+        // Для возврата из статьи используем действие Home, при необходимости возвращаемся через Back.
         if (displayed(NAV)) {
             return;
         }

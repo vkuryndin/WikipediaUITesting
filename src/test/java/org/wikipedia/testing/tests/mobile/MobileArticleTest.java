@@ -48,7 +48,7 @@ public final class MobileArticleTest extends BaseMobileTest {
         ArticlePage saved = null;
         Throwable failure = null;
         try {
-            // Normalize only the dedicated test article, never clear the user's lists.
+            // Перед проверкой удаляем из Saved только тестовую статью, сохраняя остальные записи.
             article.removeFromDefaultSavedList();
             article.openSaveSheet();
             article.closeSaveSheet();
@@ -62,6 +62,7 @@ public final class MobileArticleTest extends BaseMobileTest {
             failure = e;
             throw e;
         } finally {
+            // Удаляем тестовую статью после завершения сценария, включая случаи падения теста.
             try {
                 ArticlePage cleanup = saved == null ? steps.reopenArticleForCleanup(SAVE_TITLE) : saved;
                 cleanup.removeFromDefaultSavedList();
@@ -69,6 +70,7 @@ public final class MobileArticleTest extends BaseMobileTest {
                 if (failure == null) {
                     throw cleanupError;
                 }
+                // Сохраняем первоначальную ошибку теста вместе с ошибкой очистки.
                 failure.addSuppressed(cleanupError);
             }
         }

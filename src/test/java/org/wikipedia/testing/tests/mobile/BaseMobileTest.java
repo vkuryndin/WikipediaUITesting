@@ -40,8 +40,8 @@ public abstract class BaseMobileTest {
             firstMethod = false;
             return;
         }
-        // Restart the application between tests while keeping the Appium session.
-        // Preserve onboarding, language preferences and the application's data.
+        // Перезапускаем приложение между тестами, сохраняя текущую сессию Appium.
+        // Данные приложения, настройки языка и результаты первоначальной настройки сохраняются.
         String appPackage = TestConfig.get("mobile.app.package");
         driver.terminateApp(appPackage);
         driver.activateApp(appPackage);

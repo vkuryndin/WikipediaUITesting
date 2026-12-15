@@ -3,7 +3,7 @@ package org.wikipedia.testing.pages.web.components;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 
-/** Isolates fundraising overlays that are outside the web test scenarios. */
+/** Скрывает баннеры сбора пожертвований, мешающие выполнению веб-тестов. */
 public final class DonationBanner {
 
     private static final String SUPPRESS_SCRIPT = """
@@ -29,8 +29,8 @@ public final class DonationBanner {
     }
 
     public static void suppress(WebDriver driver) {
-        // Scoped CSS remains active if the fundraising banner is injected later.
-        // Only the banner is excluded; all tested elements use native Selenium actions.
+        // Добавленный CSS скрывает и те баннеры пожертвований, которые появляются после загрузки страницы.
+        // CSS применяется только к баннерам. Для действий с проверяемыми элементами используем Selenium.
         ((JavascriptExecutor) driver).executeScript(SUPPRESS_SCRIPT);
     }
 }

@@ -61,7 +61,7 @@ public final class WebDriverFactory {
     }
 
     private static String identifyUserAgent(String browser, boolean headless, boolean mobileEmulation) {
-        // Read the real User-Agent before visiting Wikipedia, once per configuration and JVM.
+        // Определяем исходный User-Agent перед посещением Wikipedia один раз для каждой конфигурации в пределах JVM.
         WebDriver probe = createBrowser(browser, headless, mobileEmulation, null);
         try {
             return readUserAgent(probe) + " " + PROJECT_IDENTITY;

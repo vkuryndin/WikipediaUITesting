@@ -49,7 +49,7 @@ public final class MobileTestSteps {
         try {
             return openArticleByLink(title);
         } catch (RuntimeException firstError) {
-            // Restart only if opening the article for cleanup failed.
+            // При ошибке открытия статьи для очистки перезапускаем приложение и повторяем переход.
             try {
                 String appPackage = TestConfig.get("mobile.app.package");
                 driver.terminateApp(appPackage);

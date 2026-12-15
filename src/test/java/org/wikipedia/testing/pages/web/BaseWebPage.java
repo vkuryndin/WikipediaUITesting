@@ -30,6 +30,7 @@ public abstract class BaseWebPage {
     }
 
     private <T> T waitOnPage(Function<WebDriver, T> condition) {
+        // Скрываем баннеры один раз перед началом каждого ожидания.
         DonationBanner.suppress(driver);
         return wait.until(condition);
     }

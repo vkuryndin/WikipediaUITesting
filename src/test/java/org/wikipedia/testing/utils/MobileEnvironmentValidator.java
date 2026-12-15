@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Read-only preflight for the local Android test environment. */
+/** Проверяет готовность локального Android-окружения в режиме чтения. */
 public final class MobileEnvironmentValidator {
     private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(5);
     private static final long ADB_TIMEOUT_SECONDS = 15;
@@ -103,7 +103,7 @@ public final class MobileEnvironmentValidator {
         printCheckResult("Appium Server: " + base + " (version " + (version == null ? "not reported" : version) + ", ready=true)");
     }
 
-    // This is the locally installed package version, not a guarantee about the running server.
+    // Определяем версию локально установленного драйвера. Запущенный сервер может использовать другую версию.
     private static void reportLocalDriverVersion() {
         String appiumHome = System.getenv("APPIUM_HOME");
         Path home = appiumHome == null || appiumHome.isBlank()
@@ -116,7 +116,7 @@ public final class MobileEnvironmentValidator {
                 return;
             }
         } catch (IOException | RuntimeException ignored) {
-            // Server may be using another APPIUM_HOME or a different installation layout.
+            // Сервер может использовать другой APPIUM_HOME или другой каталог установки.
         }
         System.out.println("[WARN] Local UiAutomator2 version unavailable. Verify with appium driver list --installed if needed.");
     }
@@ -140,7 +140,7 @@ public final class MobileEnvironmentValidator {
                 }
             }
         }
-        return executable; // ProcessBuilder resolves it using PATH.
+        return executable; // ProcessBuilder ищет ADB через PATH.
     }
 
     private static void checkDevice(String adb, String udid) {
@@ -194,7 +194,7 @@ public final class MobileEnvironmentValidator {
         Path output = null;
         Process process = null;
         try {
-            // Redirect output to avoid a blocked pipe, including large dumpsys responses.
+            // Перенаправляем вывод ADB в файл, чтобы предотвратить блокировку процесса при большом объёме данных.
             output = Files.createTempFile("wikipedia-adb-", ".log");
             process = new ProcessBuilder(command).redirectErrorStream(true)
                     .redirectOutput(output.toFile()).start();
@@ -203,7 +203,7 @@ public final class MobileEnvironmentValidator {
             }
             String result = Files.readString(output, StandardCharsets.UTF_8).strip().replace("\r\n", "\n");
             if (process.exitValue() != 0) {
-                // pm path can return exit 1 for a package that is not installed.
+                // При отсутствии пакета команда pm path может завершиться с кодом 1.
                 if (args.length == 6 && "pm".equals(args[3]) && "path".equals(args[4])
                         && (result.isBlank() || result.contains("Unknown package"))) {
                     return result;

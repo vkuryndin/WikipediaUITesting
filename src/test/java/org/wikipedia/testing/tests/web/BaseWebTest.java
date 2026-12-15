@@ -38,7 +38,7 @@ public abstract class BaseWebTest {
                 );
             }
         } catch (WebDriverException ignored) {
-            // Preserve the original failure if the browser is no longer available.
+            // При потере доступа к браузеру сохраняем первоначальную ошибку теста.
         }
     }
 
