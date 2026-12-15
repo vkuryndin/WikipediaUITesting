@@ -7,8 +7,10 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.wikipedia.testing.config.TestConfig;
+import org.wikipedia.testing.pages.web.components.DonationBanner;
 
 import java.time.Duration;
+import java.util.function.Function;
 
 public abstract class BaseWebPage {
 
@@ -27,12 +29,19 @@ public abstract class BaseWebPage {
         this.wait = wait;
     }
 
+    private <T> T waitOnPage(Function<WebDriver, T> condition) {
+        return wait.until(d -> {
+            DonationBanner.suppress(d);
+            return condition.apply(d);
+        });
+    }
+
     protected WebElement waitVisible(By locator) {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        return waitOnPage(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
     protected boolean awaitVisible(By locator) {
-        return wait.until(d -> {
+        return waitOnPage(d -> {
             try {
                 return d.findElement(locator).isDisplayed();
             } catch (StaleElementReferenceException e) {
@@ -42,15 +51,15 @@ public abstract class BaseWebPage {
     }
 
     protected WebElement waitClickable(By locator) {
-        return wait.until(ExpectedConditions.elementToBeClickable(locator));
+        return waitOnPage(ExpectedConditions.elementToBeClickable(locator));
     }
 
     protected WebElement waitPresent(By locator) {
-        return wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+        return waitOnPage(ExpectedConditions.presenceOfElementLocated(locator));
     }
 
     protected void waitInvisible(By locator) {
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(locator));
+        waitOnPage(ExpectedConditions.invisibilityOfElementLocated(locator));
     }
 
     protected void click(By locator) {
@@ -58,7 +67,7 @@ public abstract class BaseWebPage {
     }
 
     protected void clickFirstVisible(By locator) {
-        wait.until(d -> d.findElements(locator).stream()
+        waitOnPage(d -> d.findElements(locator).stream()
                 .filter(WebElement::isDisplayed)
                 .filter(WebElement::isEnabled)
                 .findFirst()
@@ -70,11 +79,11 @@ public abstract class BaseWebPage {
     }
 
     protected void waitForUrl(String url) {
-        wait.until(ExpectedConditions.urlToBe(url));
+        waitOnPage(ExpectedConditions.urlToBe(url));
     }
 
     protected void waitForUrlContaining(String fragment) {
-        wait.until(ExpectedConditions.urlContains(fragment));
+        waitOnPage(ExpectedConditions.urlContains(fragment));
     }
 
     protected boolean isMinerva() {

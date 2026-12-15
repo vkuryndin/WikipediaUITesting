@@ -1,21 +1,15 @@
 package org.wikipedia.testing.pages.web;
 
 import org.openqa.selenium.By;
-import org.openqa.selenium.ElementClickInterceptedException;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.wikipedia.testing.config.TestConfig;
 
-
 public class HomePage extends BaseWebPage {
 
     private static final By SEARCH_INPUT = By.id("searchInput");
     private static final By SEARCH_BUTTON = By.cssSelector("button[type='submit']");
-    private static final By DONATION_BANNER = By.cssSelector("body.overlay-banner-open .overlay-banner-main");
-    private static final By DONATION_MINIMIZE = By.cssSelector(".overlay-banner-main button[aria-label='minimize']");
-    private static final By DONATION_CLOSE = By.cssSelector(".overlay-banner-close[aria-label='close']");
     private static final By LANGUAGE_SELECTOR = By.id("js-lang-list-button");
     private static final By SUGGESTIONS_DROPDOWN = By.className("suggestions-dropdown");
     private static final By SUGGESTION_TITLES =
@@ -43,33 +37,7 @@ public class HomePage extends BaseWebPage {
 
     public void search(String query) {
         enterSearchQuery(query);
-        clickSearchControl(SEARCH_BUTTON);
-    }
-
-    private void clickSearchControl(By locator) {
-        try {
-            click(locator);
-        } catch (ElementClickInterceptedException error) {
-            if (driver.findElements(DONATION_MINIMIZE).stream().anyMatch(WebElement::isDisplayed)) {
-                click(DONATION_MINIMIZE);
-                waitInvisible(DONATION_BANNER);
-                try {
-                    click(locator);
-                    return;
-                } catch (ElementClickInterceptedException stillBlocked) {
-                    if (!driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
-                        throw stillBlocked;
-                    }
-                }
-            } else if (!driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
-                throw error;
-            }
-            if (driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
-                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", waitClickable(DONATION_CLOSE));
-                waitInvisible(DONATION_CLOSE);
-            }
-            click(locator);
-        }
+        click(SEARCH_BUTTON);
     }
 
     public void enterSearchQuery(String query) {
@@ -93,7 +61,7 @@ public class HomePage extends BaseWebPage {
     }
 
     public void selectSuggestion(String articleTitle) {
-        clickSearchControl(suggestion(articleTitle));
+        click(suggestion(articleTitle));
     }
 
     public void searchUsingEnter(String query) {
