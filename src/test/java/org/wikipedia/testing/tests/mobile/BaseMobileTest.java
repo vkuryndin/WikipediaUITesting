@@ -2,9 +2,12 @@ package org.wikipedia.testing.tests.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
 import org.testng.ITestResult;
+import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.BeforeSuite;
+import org.wikipedia.testing.config.TestConfig;
 import org.wikipedia.testing.drivers.MobileDriverFactory;
 import org.wikipedia.testing.steps.MobileTestSteps;
 import org.wikipedia.testing.utils.MobileFailureDiagnostics;
@@ -13,30 +16,48 @@ import org.wikipedia.testing.utils.MobileEnvironmentValidator;
 public abstract class BaseMobileTest {
     protected AndroidDriver driver;
     protected MobileTestSteps steps;
+    private boolean firstMethod;
 
     @BeforeSuite(alwaysRun = true)
     public void validateEnvironment() {
         MobileEnvironmentValidator.validate();
     }
 
-    @BeforeMethod(alwaysRun = true)
-    public void setUp() {
+    @BeforeClass(alwaysRun = true)
+    public void setUpClass() {
         driver = MobileDriverFactory.createDriver();
         steps = new MobileTestSteps(driver);
+        firstMethod = true;
+    }
+
+    @BeforeMethod(alwaysRun = true)
+    public void setUp() {
+        if (firstMethod) {
+            firstMethod = false;
+            return;
+        }
+        // Restart the application between tests while keeping the Appium session.
+        // Preserve onboarding, language preferences and the application's data.
+        String appPackage = TestConfig.get("mobile.app.package");
+        driver.terminateApp(appPackage);
+        driver.activateApp(appPackage);
     }
 
     @AfterMethod(alwaysRun = true)
     public void tearDown(ITestResult result) {
+        if (driver != null && result.getStatus() == ITestResult.FAILURE) {
+            MobileFailureDiagnostics.save(driver, result);
+        }
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void tearDownClass() {
         if (driver != null) {
             try {
-                if (result.getStatus() == ITestResult.FAILURE) MobileFailureDiagnostics.save(driver, result);
+                driver.quit();
             } finally {
-                try {
-                    driver.quit();
-                } finally {
-                    driver = null;
-                    steps = null;
-                }
+                driver = null;
+                steps = null;
             }
         }
     }

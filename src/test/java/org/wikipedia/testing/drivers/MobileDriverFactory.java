@@ -26,6 +26,7 @@ public final class MobileDriverFactory {
         options.setNoReset(true);
         options.setCapability("appium:settings[waitForIdleTimeout]",
                 TestConfig.getPositiveInt("mobile.wait.for.idle.timeout.ms"));
+        options.setCapability("appium:disableWindowAnimation", true);
         options.setCapability("appium:forceAppLaunch", true);
         options.setCapability("appium:shouldTerminateApp", true);
         try {
