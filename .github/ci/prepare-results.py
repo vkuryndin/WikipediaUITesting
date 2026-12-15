@@ -7,9 +7,12 @@ expected = {'chrome': 17, 'firefox': 17, 'edge': 17, 'chrome-mobile': 17,
             'android-36': 11, 'android-37': 11, 'api': 5}
 counts = {}
 passed_counts = {}
+allowed_skip_counts = {}
+category_test = "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateToArticleCategory"
+category_skip_reason = "Category navigation is unavailable in standard mobile view"
 complete = True
-rows = ['## Regression results', '', '| Environment | Actual / expected | Passed | Job status |',
-        '|---|---:|---:|---|']
+rows = ['## Regression results', '', '| Environment | Actual / expected | Passed | Expected skips | Job status |',
+        '|---|---:|---:|---:|---|']
 for environment, count in expected.items():
     artifact = Path('ci-artifacts') / ('results-' + environment)
     source = artifact / 'allure-results'
@@ -19,6 +22,8 @@ for environment, count in expected.items():
     target.mkdir(parents=True, exist_ok=True)
     actual = 0
     passed = 0
+    allowed_skips = 0
+    category_results = 0
     if source.is_dir():
         shutil.copytree(source, target, dirs_exist_ok=True)
         for path in target.glob('*-result.json'):
@@ -28,16 +33,26 @@ for environment, count in expected.items():
             labels.append({'name': 'ciEnvironment', 'value': environment})
             path.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
             actual += 1
+            if result.get('fullName') == category_test:
+                category_results += 1
             if result.get('status') == 'passed':
                 passed += 1
+            elif (environment == 'chrome-mobile'
+                  and result.get('status') == 'skipped'
+                  and result.get('fullName') == category_test
+                  and (result.get('statusDetails') or {}).get('message') == category_skip_reason):
+                allowed_skips += 1
     counts[environment] = actual
     passed_counts[environment] = passed
-    rows.append(f'| {environment} | {actual} / {count} | {passed} | {status} |')
-    if actual != count or passed != count or status != 'success':
+    allowed_skip_counts[environment] = allowed_skips
+    rows.append(f'| {environment} | {actual} / {count} | {passed} | {allowed_skips} | {status} |')
+    if (actual != count or passed + allowed_skips != count
+            or allowed_skips > 1 or (allowed_skips == 1 and category_results != 1)
+            or status != 'success'):
         complete = False
-rows.append(f'| **Total** | **{sum(counts.values())} / {sum(expected.values())}** | **{sum(passed_counts.values())}** | |')
+rows.append(f'| **Total** | **{sum(counts.values())} / {sum(expected.values())}** | **{sum(passed_counts.values())}** | **{sum(allowed_skip_counts.values())}** | |')
 if not complete:
-    rows.append('\nSome jobs failed or did not return all expected passing results. See the original job logs and artifacts.')
+    rows.append('\nSome jobs failed or did not return all expected results with acceptable statuses. See the original job logs and artifacts.')
 with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
     summary.write('\n'.join(rows) + '\n')
 with open(os.environ['GITHUB_OUTPUT'], 'a') as output:

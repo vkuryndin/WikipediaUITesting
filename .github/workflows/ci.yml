@@ -240,15 +240,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Verify all expected tests passed
+      - name: Verify regression results
         env:
           COMPLETE: ${{ needs.report.outputs.complete }}
         run: |
           if [[ "$COMPLETE" != true ]]; then
-            echo '::error::One or more matrix jobs failed or did not produce all expected passing tests.'
+            echo '::error::One or more matrix jobs failed or did not produce all expected results with acceptable statuses.'
             exit 1
           fi
-          echo 'All expected tests passed.'
+          echo 'Regression complete: all required tests passed; the documented Chrome Mobile category skip is allowed.'
 
   pages:
     name: Publish Allure to GitHub Pages

@@ -10,12 +10,28 @@ APP=org.wikipedia
 # Capture diagnostics before the emulator runner shuts the device down.
 appium_pid=''
 cleanup() {
+  local rc=$?
+  trap - EXIT
+  set +e
   timeout 15s "$ADB" -s "$DEVICE" exec-out screencap -p > build/ci-diagnostics/final-screen.png 2>/dev/null || rm -f build/ci-diagnostics/final-screen.png
   timeout 30s "$ADB" -s "$DEVICE" logcat -d > build/ci-diagnostics/logcat.txt 2>&1 || true
+  if [[ "$rc" -ne 0 ]]; then
+    timeout 15s "$ADB" -s "$DEVICE" logcat -b crash -d -v threadtime > build/ci-diagnostics/android-crashes.txt 2>&1 || true
+    timeout 15s "$ADB" -s "$DEVICE" shell dumpsys activity exit-info io.appium.uiautomator2.server > build/ci-diagnostics/uiautomator2-exit-info.txt 2>&1 || true
+    echo 'Android crash log:'
+    tail -n 80 build/ci-diagnostics/android-crashes.txt
+    echo 'UiAutomator2 process exit information:'
+    tail -n 80 build/ci-diagnostics/uiautomator2-exit-info.txt
+    if [[ -f build/ci-diagnostics/appium.log ]]; then
+      echo 'Last Appium errors (full log is in the artifact):'
+      grep -Ei 'error|exception|instrumentation|crash|fatal' build/ci-diagnostics/appium.log | tail -n 80 || true
+    fi
+  fi
   if [[ -n "$appium_pid" ]]; then
     kill "$appium_pid" 2>/dev/null || true
     wait "$appium_pid" 2>/dev/null || true
   fi
+  exit "$rc"
 }
 trap cleanup EXIT
 
@@ -90,7 +106,12 @@ else:
     raise SystemExit('Wikipedia onboarding did not reach main_nav_bar; inspect onboarding.xml and logcat.')
 PY
 
-appium --address 127.0.0.1 --port 4723 > build/ci-diagnostics/appium.log 2>&1 &
+# Android 16 cold boots can exceed the default 20s server APK installation limit.
+appium_args=(--address 127.0.0.1 --port 4723)
+if [[ "${SDK_API:-}" == 36 || "${SDK_API:-}" == 36.0 ]]; then
+  appium_args+=(--default-capabilities '{"appium:uiautomator2ServerInstallTimeout":60000}')
+fi
+appium "${appium_args[@]}" > build/ci-diagnostics/appium.log 2>&1 &
 appium_pid=$!
 ready=false
 for attempt in {1..60}; do

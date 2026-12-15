@@ -2,6 +2,7 @@ package org.wikipedia.testing.tests.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
 import org.testng.ITestResult;
+import org.testng.SkipException;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
@@ -32,6 +33,9 @@ public abstract class BaseMobileTest {
 
     @BeforeMethod(alwaysRun = true)
     public void setUp() {
+        if (driver == null) {
+            throw new SkipException("Appium session was not created; see setUpClass failure");
+        }
         if (firstMethod) {
             firstMethod = false;
             return;

@@ -132,7 +132,13 @@ fi
 
 stage 'Launch emulator'
 "$ADB" start-server 2>&1 | tee "$LOG/adb-server.log"
-"$EMU" -avd "$AVD" -port 5554 -cores 2 -accel on \
+# Android 17 already requires at least 4 GB. Give Android 16 the same
+# guest memory budget to reduce memory pressure on instrumentation.
+MEMORY_ARGS=()
+if [[ "$EXPECTED_API" == 36 ]]; then
+  MEMORY_ARGS=(-memory 4096)
+fi
+"$EMU" -avd "$AVD" -port 5554 -cores 2 -accel on "${MEMORY_ARGS[@]}" \
   -no-window -gpu software -no-snapshot -noaudio -no-boot-anim \
   -verbose -show-kernel > "$LOG/emulator.log" 2>&1 &
 EMULATOR_PID=$!
@@ -175,6 +181,9 @@ printf 'Android %s / API %s\n' "$release" "$api" | tee "$LOG/android-version.txt
 if [[ "$api" != "$EXPECTED_API" ]]; then
   echo "Unexpected API level: expected $EXPECTED_API, got $api" >&2
   exit 1
+fi
+if [[ "$EXPECTED_API" == 36 ]]; then
+  timeout 10s "$ADB" -s "$DEVICE" shell cat /proc/meminfo | tee "$LOG/guest-memory.txt"
 fi
 # Wake and unlock the fresh AVD before launching Wikipedia.
 timeout 10s "$ADB" -s "$DEVICE" shell input keyevent KEYCODE_WAKEUP
