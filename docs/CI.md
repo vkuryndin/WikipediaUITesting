@@ -49,29 +49,39 @@ flowchart TD
 
 ### Отдельные ручные workflows
 
+#### [Chrome Mobile Tests](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/chrome-mobile.yml)
+
 ```mermaid
 flowchart TD
     C[Chrome Mobile Tests] --> C1[Web UI: 17 сценариев]
     C1 --> C2[Результаты и диагностика Chrome Mobile]
 ```
 
+#### [Android 16 Tests](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/android-16.yml)
+
 ```mermaid
 flowchart TD
     N16[Android 16 Tests] --> N16A[SDK / KVM / AVD / Appium]
     N16A --> N16B[Mobile UI: 11 сценариев]
     N16B --> N16C[Результаты и диагностика Android 16]
-    N[Android 17 Tests] --> N1[SDK / KVM / AVD / Appium]
-    N1 --> N2[Mobile UI: 11 сценариев]
-    N2 --> N3[Результаты и диагностика Android]
 ```
+
+#### [Android 17 Tests](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/android-diagnostics.yml)
+
+```mermaid
+flowchart TD
+    N17[Android 17 Tests] --> N17A[SDK / KVM / AVD / Appium]
+    N17A --> N17B[Mobile UI: 11 сценариев]
+    N17B --> N17C[Результаты и диагностика Android 17]
+```
+
+#### [Wikipedia Connectivity Diagnostics](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/diagnostics.yml)
 
 ```mermaid
 flowchart TD
     X[Wikipedia Connectivity Diagnostics] --> X1[curl / Firefox / Chrome последовательно]
     X1 --> X2[Артефакт wikipedia-diagnostics]
 ```
-
-Диаграммы показывают последовательность этапов каждого независимого workflow. В Full CI результаты всех трёх тестовых групп поступают в Allure, а проверка регрессии, публикация отчёта и обновление Tests зависят от задания report независимо друг от друга. Условия выполнения при сбоях и отмене описаны в соответствующих разделах.
 
 ## 3. General Build
 
@@ -95,11 +105,11 @@ bash gradlew --no-daemon --init-script .github/ci/dependencies.init.gradle compi
 
 `dependencies.init.gradle` регистрирует отдельную CI-задачу. Она разрешает `compileClasspath`, `runtimeClasspath`, `testCompileClasspath` и `testRuntimeClasspath`, проверяет отсутствие неразрешённых зависимостей, собирает уникальные Maven-координаты с фактическими версиями в `dependencies.json` и сохраняет `classpath.txt` для PMD. Gradle выбирает версии с учётом BOM и транзитивных зависимостей.
 
-Python-скрипт отправляет запросы в OSV API `https://api.osv.dev/v1/querybatch` пакетами до 100 модулей, обрабатывает пагинацию и повторяет сетевые запросы при ошибках. Пустой список зависимостей считается ошибкой. Отчёт содержит количество проверенных модулей и список совпадений: координаты, версия, идентификатор уязвимости и ссылка. При наличии findings скрипт завершает работу кодом 1; ошибки получения данных также приводят к сбою проверки.
+Python-скрипт отправляет запросы в OSV API `https://api.osv.dev/v1/querybatch` пакетами до 100 модулей, обрабатывает пагинацию и повторяет сетевые запросы при ошибках. Пустой список зависимостей считается ошибкой. Отчёт содержит количество проверенных модулей и список совпадений: координаты, версия, идентификатор уязвимости и ссылка. При обнаружении уязвимостей скрипт завершает работу кодом 1; ошибки получения данных также приводят к сбою проверки.
 
 PMD и CPD проверяют `src`. Bash использует `pipefail`, поэтому ошибки инструментов сохраняются при записи вывода через `tee`. Установка PMD и сканирование OSV зависят от успешной компиляции; PMD и CPD запускаются при успешной установке PMD и отсутствии отмены workflow. CPD может выполняться после ошибки PMD. Артефакт качества загружается при любом статусе задания.
 
-General Build проверяет код и зависимости без запуска Selenium, Appium и API-тестов. Результаты контроля качества привязаны к конкретному запуску; наличие workflow само по себе не подтверждает отсутствие дефектов или уязвимостей.
+General Build выполняет компиляцию проекта, статический анализ кода с помощью PMD и CPD, а также проверку безопасности зависимостей с помощью OSV. Результаты проверок сохраняются в артефактах соответствующего запуска.
 
 ## 4. Full CI with Allure reports
 
@@ -153,7 +163,7 @@ Chrome Mobile использует устройство с viewport 390 × 844, 
 
 ### API
 
-Вызов `bash gradlew --no-daemon apiTest` выполняет пять проверок MediaWiki Action API. Для этого задания достаточно Java, Gradle и сети. HTTP-вложения включаются в Allure через API-клиент.
+Вызов `bash gradlew --no-daemon apiTest` выполняет пять проверок MediaWiki Action API. HTTP-вложения включаются в Allure через API-клиент.
 
 ### Статусы и артефакты
 
@@ -197,7 +207,7 @@ Regression validation и публикация зависят от report нез�
 
 ### Публикация бейджей
 
-Числовые бейджи Tests и Vulnerabilities публикуются отдельными заданиями `badge` в Full CI и General Build. Общий скрипт `publish-badge.py` формирует SVG на основании выходных значений `prepare-results.py` и `check-dependencies.py` соответственно. Публикация выполняется для основной ветки при отсутствии отмены; для General Build запуски Pull Request исключены. Ошибка тестирования или наличие совпадений OSV не блокирует обновление соответствующего бейджа.
+Числовые бейджи Tests и Vulnerabilities публикуются отдельными заданиями `badge` в Full CI и General Build. Общий скрипт `publish-badge.py` формирует SVG на основании выходных значений `prepare-results.py` и `check-dependencies.py` соответственно. Публикация выполняется для основной ветки при отсутствии отмены; для General Build запуски Pull Request исключены. Бейджи обновляются также при ошибках тестирования и обнаружении уязвимостей OSV.
 
 | Бейдж | Значение | Цвет |
 |---|---|---|
@@ -240,19 +250,19 @@ flowchart TD
 
 ### Wikipedia Connectivity Diagnostics
 
-Ручной запуск: **Actions → Wikipedia Connectivity Diagnostics → Run workflow**. Runner Ubuntu 24.04, Python 3.12, Selenium 4.55.0 и websocket-client 1.9.2. Тайм-аут job 10 минут. `diagnose-wikipedia.py` проверяет страницу Selenium последовательно через curl, Firefox и Chrome с идентифицирующим User-Agent. Для браузеров используется WebDriver BiDi: сохраняются HTTP-ответы и заголовки, итоговый URL, заголовок страницы, HTML и скриншот. Успешный браузерный probe требует HTTP 200, непустого заголовка статьи и отсутствия обнаруженного ограничения. При HTTP 429/503 или другой неуспешной проверке последующие сетевые пробы пропускаются. Между успешными проверками выдерживается пауза 5 секунд. Артефакт `wikipedia-diagnostics` хранится 14 дней; в нём доступны `environment.json`, `summary.json`, HTTP-данные и материалы браузерных проб.
+Ручной запуск: **Actions → Wikipedia Connectivity Diagnostics → Run workflow**. Runner Ubuntu 24.04, Python 3.12, Selenium 4.55.0 и websocket-client 1.9.2. Тайм-аут job 10 минут. `diagnose-wikipedia.py` проверяет страницу Selenium последовательно через curl, Firefox и Chrome с идентифицирующим User-Agent. Для браузеров используется WebDriver BiDi: сохраняются HTTP-ответы и заголовки, итоговый URL, заголовок страницы, HTML и скриншот. Успешный браузерный запрос требует HTTP 200, заголовка статьи и успешной загрузки без ограничения доступа. При HTTP 429/503 или другой неуспешной проверке диагностика завершается после текущей проверки. Между успешными проверками выдерживается пауза 5 секунд. Артефакт `wikipedia-diagnostics` хранится 14 дней; в нём доступны `environment.json`, `summary.json`, HTTP-данные и материалы браузерных проверок.
 
 Chrome Mobile Tests, Android 16 Tests и Android 17 Tests используют общий с Full CI тестовый код, конфигурацию и скрипты запуска. Connectivity Diagnostics выполняет самостоятельные проверки доступности Wikipedia. Результаты и диагностические материалы каждого workflow сохраняются в собственных артефактах. Формирование объединённого Allure-отчёта, итоговая проверка регрессии и публикация на GitHub Pages выполняются в рамках Full CI.
 
 ## 7. Диагностика мобильного тестирования
 
-Для диагностики проблем с запуском эмуляторов и выполнением мобильных тестов реализован общий механизм сбора журналов и сведений о состоянии окружения. Он используется в полной регрессии на Android 16 и Android 17, а также при отдельных запусках Android 16 Tests и Android 17 Tests. Диагностические материалы помогают определить этап возникновения ошибки и установить её причину.
+Для диагностики проблем с запуском эмуляторов и выполнением мобильных тестов реализован общий механизм сбора журналов и сведений о состоянии окружения. Он используется в полной регрессии на Android 16 и Android 17, а также при отдельных запусках Android 16 Tests и Android 17 Tests.
 
 `android-diagnostics.sh` записывает название каждой стадии в `stages.log`. При штатном выходе и обрабатываемых ошибках сохраняется итоговый `diagnostic-status.txt`; при ошибке последние 60 строк `emulator.log` выводятся в консоль, если журнал существует. В Job Summary указываются статус, стадия и код возврата. Доступность отдельных файлов зависит от того, до какого этапа дошла подготовка устройства.
 
 | Файл в `build/ci-diagnostics/` | Содержание |
 |---|---|
-| `stages.log`, `diagnostic-status.txt` | Хронология, последняя стадия, PASS/FAIL, exit code |
+| `stages.log`, `diagnostic-status.txt` | Хронология, последняя стадия, PASS/FAIL, код завершения |
 | `runner.txt`, `kvm-setup.log` | Ресурсы runner и настройка KVM |
 | `linux-dependencies.log`, `emulator-libraries.txt` | Установка и разрешение системных библиотек QEMU |
 | `sdk-setup.log`, `sdk-licenses.log`, `sdk-install.log` | Обновление SDK, лицензии, установка образа |
@@ -266,7 +276,7 @@ Chrome Mobile Tests, Android 16 Tests и Android 17 Tests используют �
 | `guest-memory.txt` | Сведения о памяти Android 16 |
 | `android-crashes.txt`, `uiautomator2-exit-info.txt` | Журнал аварий Android и сведения о завершении процесса UiAutomator2 при ошибке `mobile.sh` |
 
-При загрузке `boot-progress.log` содержит истекшее время, состояние ADB и `sys.boot_completed`; цикл ожидает 10 секунд между итерациями с дополнительным временем на команды ADB. Потоковый logcat запускается после появления доступного устройства. При завершении процесса эмулятора до загрузки скрипт фиксирует это как ошибку. При полном тайм-ауте job или принудительной отмене runner может остановить скрипт до выполнения cleanup или загрузки артефактов.
+При загрузке `boot-progress.log` содержит истекшее время, состояние ADB и `sys.boot_completed`; цикл ожидает 10 секунд между итерациями с дополнительным временем на команды ADB. Потоковый logcat запускается после появления доступного устройства. При завершении процесса эмулятора до загрузки скрипт фиксирует это как ошибку. При полном тайм-ауте job или принудительной отмене runner может остановить скрипт до выполнения завершающих действий или загрузки артефактов.
 
 | Симптом | С чего начать |
 |---|---|
@@ -290,15 +300,15 @@ Chrome Mobile Tests, Android 16 Tests и Android 17 Tests используют �
 | `android-setup.sh` | KVM, системные библиотеки, SDK Manager, Appium и APK |
 | `android-diagnostics.sh` | Полный жизненный цикл эмулятора и диагностика |
 | `mobile.sh` | APK, onboarding, Appium, тесты Android |
-| `diagnose-wikipedia.py` | Сетевые и браузерные пробы |
+| `diagnose-wikipedia.py` | Сетевые и браузерные проверки |
 | `prepare-results.py` | Объединение, маркировка и проверка результатов |
 | `report.sh` | Статусы, история и формирование Allure |
 | `publish-badge.py` | Формирование и публикация числовых SVG-бейджей |
 
-Workflows используют `contents: read` и checkout с `persist-credentials: false`. Для загрузки истории report получает `actions: read` и временный `github.token`. Pages deployment получает `pages: write` и `id-token: write`. Задания публикации бейджей получают `contents: write`; отдельные токены и secrets не требуются. Правила репозитория должны разрешать создание и обновление служебной ветки `badges` этим токеном. Gradle cache ускоряет получение зависимостей в Build, Full CI и отдельных тестовых workflows. Для доступа к публичной Wikipedia учётные данные пользователя не требуются.
+Workflows используют `contents: read` и checkout с `persist-credentials: false`. Для загрузки истории report получает `actions: read` и временный `github.token`. Pages deployment получает `pages: write` и `id-token: write`. Задания публикации бейджей получают `contents: write`. Для публикации используется временный токен GitHub Actions. Правила репозитория должны разрешать создание и обновление служебной ветки `badges` этим токеном. Gradle cache ускоряет получение зависимостей в Build, Full CI и отдельных тестовых workflows.
 
 ## 9. Результаты проверок
 
-В README отображаются пять бейджей: General Build, Full CI, Tests, Vulnerabilities и Allure. Стандартные статусы обновляются GitHub Actions, числовые значения — заданиями публикации, а Allure содержит ссылку на отчёт. Подробные результаты тестирования доступны в [Allure](https://vkuryndin.github.io/WikipediaUITesting/) и Job Summary соответствующего запуска. Отчёты статического анализа кода (PMD и CPD) и проверки безопасности зависимостей (OSV) сохраняются в артефакте `build-quality`; результаты OSV также выводятся в Job Summary.
+Подробные результаты тестирования доступны в [Allure](https://vkuryndin.github.io/WikipediaUITesting/) и Job Summary соответствующего запуска. Отчёты статического анализа кода (PMD и CPD) и проверки безопасности зависимостей (OSV) сохраняются в артефакте `build-quality`; результаты OSV также выводятся в Job Summary.
 
 [Вернуться к README](../README.md) · [Настройка окружения](SETUP.md) · [Описание тестов](TESTING.md)

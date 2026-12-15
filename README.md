@@ -13,24 +13,24 @@
 | Полная регрессия | [![Full CI](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml/badge.svg)](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) |
 | Тестирование | [![Tests](https://raw.githubusercontent.com/vkuryndin/WikipediaUITesting/badges/ci-badges/tests.svg)](https://vkuryndin.github.io/WikipediaUITesting/) |
 | Уязвимости зависимостей | [![Vulnerabilities](https://raw.githubusercontent.com/vkuryndin/WikipediaUITesting/badges/ci-badges/vulnerabilities.svg)](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml) |
-| Web UI / Mobile UI / API | 17 / 11 / 5 запусков на одном окружении каждого типа |
+| Web UI / Mobile UI / API | 17 / 11 / 5 сценариев на одно окружение каждого типа |
 | Allure Report | [![Allure](https://img.shields.io/badge/Allure-Report-1676bc)](https://vkuryndin.github.io/WikipediaUITesting/) |
 
-Статусы General Build и Full CI обновляются средствами GitHub Actions. Tests показывает количество пройденных и пропущенных тестов последней полной регрессии основной ветки, Vulnerabilities — количество совпадений OSV по проверенным версиям зависимостей. Числовые бейджи обновляются автоматически в служебной ветке `badges` после соответствующих запусков. Подробные результаты доступны в Job Summary, Allure и артефакте `build-quality`.
+Бейджи автоматически отражают результаты сборки, полной регрессии и проверки безопасности зависимостей. Механизм публикации описан в [CI.md](docs/CI.md).
 
 ## Основные возможности
 
 - Web UI: поиск статей, поисковые подсказки, проверка главной страницы, переходы между статьями, смена языка, оглавление, ссылки на источники, обсуждение, история изменений, категории и просмотр изображений.
 - Android UI: поиск и открытие статей, оглавление, поиск текста внутри статьи, сохранённые статьи, смена языка, история чтения и настройки приложения.
-- Параметризованные сценарии TestNG, группы `smoke` и `regression`, Page Object Model и явные ожидания элементов интерфейса.
-- Воспроизводимый запуск через Gradle Wrapper и единый файл настроек.
+- Параметризованные сценарии TestNG, группы `smoke` и `regression`, Page Object Model и явные ожидания для синхронизации действий автотестов с загрузкой и изменением состояния элементов интерфейса.
+- Запуск тестов через Gradle Wrapper и единый файл настроек.
 
 ## Дополнительные возможности
 
 - Пять API-тестов на REST Assured с проверкой структуры и содержимого ответов MediaWiki.
 - Кроссбраузерное тестирование в Chrome, Firefox, Edge и мобильной эмуляции Chrome; тестирование мобильного приложения на Android 16 и Android 17.
 - Предварительная проверка Android-окружения, переиспользование Appium-сессии внутри класса и подготовка статьи по deep link для сценариев работы со статьёй.
-- Централизованное исключение известных баннеров пожертвований из Web UI-сценариев, обработка отдельных диалогов Android и идентификация тестового клиента в User-Agent.
+- Централизованная обработка баннеров пожертвований в Web UI, обработка отдельных диалогов Android и идентификация тестового клиента в User-Agent.
 - Автоматическая компиляция, статический анализ PMD, поиск дублирования CPD и проверка разрешённых зависимостей через OSV.
 - Allure с шагами, диагностическими вложениями, историей запусков, разделением по окружениям и публикацией на GitHub Pages.
 - Отдельные ручные workflows для Chrome Mobile, Android 16, Android 17 и диагностики доступности Wikipedia.
@@ -88,7 +88,7 @@ flowchart TD
 
 | Пакет | Назначение |
 |---|---|
-| `tests.web`, `tests.mobile`, `tests.api` | Сценарии, assertions и жизненный цикл тестов |
+| `tests.web`, `tests.mobile`, `tests.api` | Сценарии, проверки результатов и жизненный цикл тестов |
 | `pages.web`, `pages.web.components`, `pages.mobile` | Локаторы, операции с интерфейсом, явные ожидания |
 | `steps` | Переиспользуемые последовательности действий и шаги Allure |
 | `drivers` | Создание и настройка браузерных и Appium-сессий |
@@ -102,20 +102,20 @@ Page Object Model отделяет работу с интерфейсом от �
 
 ## Поддерживаемые тестовые окружения
 
-| Окружение | Runner в CI | Тестовые сценарии |
-|---|---|---:|
-| Chrome | Ubuntu 24.04 | 17 |
-| Firefox | Ubuntu 24.04 | 17 |
-| Edge | Windows Server 2025 | 17 |
-| Chrome Mobile (390 × 844, DPR 3) | Ubuntu 24.04 | 17 |
-| Android 16 (API 36) | Ubuntu 24.04 | 11 |
-| Android 17 (API 37 / SDK 37.0) | Ubuntu 24.04 | 11 |
-| MediaWiki Action API | Ubuntu 24.04 | 5 |
-| **Всего** | | **95** |
+| Конфигурация | Локальный запуск (Windows 10 x64) | GitHub Actions Runner | Тестовых сценариев в CI |
+|---|---|---|---:|
+| Chrome | Chrome, основной браузер | Ubuntu 24.04 | 17 |
+| Firefox | Firefox | Ubuntu 24.04 | 17 |
+| Edge | Microsoft Edge | Windows Server 2025 | 17 |
+| Chrome Mobile | Мобильная эмуляция Chrome (390 × 844, DPR 3) | Ubuntu 24.04 | 17 |
+| Android 16 (API 36) | Android Emulator с образом API 36 | Ubuntu 24.04, KVM | 11 |
+| Android 17 (API 37 / SDK 37.0) | Android Emulator, AEHD 2.2.0 | Ubuntu 24.04, KVM | 11 |
+| MediaWiki Action API | REST Assured | Ubuntu 24.04 | 5 |
+| **Всего в CI** | | | **95** |
 
-Локальная инструкция рассчитана на Windows 10 x64 и PowerShell. Состав набора: 30 методов TestNG, 33 выполнения с учётом параметризации при запуске одного веб-набора, одного мобильного набора и API-тестов. Полная регрессия в CI предусматривает 95 результатов.
+В моём локальном окружении для мобильных тестов используется Android 17. В CI мобильный набор выполняется на Android 16 и Android 17. Один веб-набор, один мобильный набор и API включают 33 сценария на основе 30 методов TestNG.
 
-В мобильном интерфейсе Wikipedia (Minerva) стандартный переход к категории статьи недоступен. Поэтому при обнаружении Minerva в Chrome Mobile проверка перехода к категории условно пропускается. В настольных браузерах сценарий выполняется полностью. Полная регрессия считается успешной при 95 passed либо 94 passed и одном штатном пропуске этого теста, если все задания тестирования завершились успешно. Условия итоговой проверки описаны в [CI.md](docs/CI.md).
+В мобильном интерфейсе Wikipedia (Minerva) стандартный переход к категории статьи недоступен. Поэтому при обнаружении Minerva в Chrome Mobile проверка перехода к категории условно пропускается. В настольных браузерах сценарий выполняется полностью.
 
 ## Запуск тестов
 
@@ -153,20 +153,18 @@ allure open
 
 | Workflow | Назначение |
 |---|---|
-| General Build | Push, Pull Request и ручной запуск; компиляция, PMD, CPD, OSV; публикация Vulnerabilities |
-| Full CI with Allure reports | Ручная полная регрессия, проверка полноты результатов, публикация Allure и Tests |
-| Chrome Mobile Tests | Ручной запуск только Web UI в мобильной эмуляции |
-| Android 16 Tests | Ручной запуск Android 16 с подробной диагностикой подготовки и тестирования |
-| Android 17 Tests | Ручной запуск Android 17 с подробной диагностикой подготовки и тестирования |
-| Wikipedia Connectivity Diagnostics | Проверка HTTP-доступа к Wikipedia через curl, Firefox и Chrome |
+| [General Build](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml) | Push, Pull Request и ручной запуск; компиляция, PMD, CPD, OSV; публикация Vulnerabilities |
+| [Full CI with Allure reports](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) | Ручная полная регрессия, проверка полноты результатов, публикация Allure и Tests |
+| [Chrome Mobile Tests](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/chrome-mobile.yml) | Ручной запуск только Web UI в мобильной эмуляции |
+| [Android 16 Tests](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/android-16.yml) | Ручной запуск Android 16 с подробной диагностикой подготовки и тестирования |
+| [Android 17 Tests](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/android-diagnostics.yml) | Ручной запуск Android 17 с подробной диагностикой подготовки и тестирования |
+| [Wikipedia Connectivity Diagnostics](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/diagnostics.yml) | Проверка HTTP-доступа к Wikipedia через curl, Firefox и Chrome |
 
-Полная регрессия выполняется последовательно по группам Web UI → Android UI → API. Генерация отчёта, валидация результатов, публикация на GitHub Pages и обновление Tests выделены в отдельные задания. Allure публикуется и при ошибках тестов, если отчёт успешно сформирован. При повторном запуске упавших заданий GitHub Actions также повторяет зависимые задания. Подробности конфигурации, качества, безопасности, артефактов и диагностики приведены в [CI.md](docs/CI.md).
+Полная регрессия выполняется последовательно по группам Web UI → Android UI → API. Генерация отчёта, валидация результатов, публикация на GitHub Pages и обновление Tests выделены в отдельные задания. Allure публикуется и при ошибках тестов, если отчёт успешно сформирован. Подробности конфигурации, качества, безопасности, артефактов и диагностики приведены в [CI.md](docs/CI.md).
 
 ## Отчёты о тестировании
 
 [Открыть Allure Report](https://vkuryndin.github.io/WikipediaUITesting/) — объединённый отчёт полной регрессии с результатами по окружениям, шагами тестовых сценариев, историей запусков, скриншотами и другими диагностическими вложениями.
-
-[История запусков Full CI](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) содержит журналы выполнения и артефакты каждого запуска. [CI.md](docs/CI.md) описывает формирование и публикацию отчёта.
 
 ## Проблемы и их решения
 
@@ -177,7 +175,8 @@ allure open
 | Баннеры пожертвований перекрывают элементы интерфейса | Общая обработка известных веб-баннеров средствами CSS; обработка диалогов мобильного приложения средствами Appium |
 | Различия настольного и мобильного интерфейсов Wikipedia | Адаптация локаторов и действий для Minerva, условный пропуск проверки категорий |
 | Различия XML-разметки Android 16 и Android 17 | Локаторы, учитывающие доступные атрибуты элементов в обеих версиях Android |
-| Аппаратное ускорение Android Emulator в окружении VMware Workstation | Выбор и ручная установка AEHD 2.2.0 для запуска эмулятора без включения Hyper-V и WHPX |
+| Проблема аппаратного ускорения Android Emulator через Intel HAXM | Установка AEHD 2.2.0 для аппаратного ускорения эмулятора с сохранением работоспособности VMware Workstation |
+| Сетевая ошибка при автоматической загрузке ChromeDriver | Загрузка совместимой версии ChromeDriver и размещение исполняемого файла в локальном кеше Selenium Manager |
 | Длительное выполнение мобильных тестов | Переиспользование Appium-сессий, перезапуск приложения между методами и открытие статьи по deep link при подготовке сценариев |
 | Сбои при загрузке Android Emulator в CI | Общий скрипт подготовки и запуска эмулятора с журналами SDK, KVM, QEMU, ADB и Android |
 | Сбои UiAutomator2 на Android 16 в CI | 4096 МБ памяти эмулятора, 60 секунд на установку серверного APK UiAutomator2 и сбор диагностических журналов |
@@ -191,4 +190,3 @@ allure open
 | [SETUP.md](docs/SETUP.md) | Установка инструментов, настройка браузеров и Android, запуск и устранение проблем |
 | [TESTING.md](docs/TESTING.md) | Все тестовые сценарии, данные, жизненный цикл, функциональное покрытие и диагностика |
 | [CI.md](docs/CI.md) | Архитектура GitHub Actions, все workflows, контроль качества и отчётность |
-
