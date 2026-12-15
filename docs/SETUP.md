@@ -1,6 +1,6 @@
 # Настройка окружения на Windows
 
-Инструкция описывает установку и запуск веб- и мобильных автотестов WikipediaUITesting в Windows 10 x64. Все команды выполняются в PowerShell.
+Инструкция описывает установку и запуск веб-, мобильных и API-тестов WikipediaUITesting в Windows 10 x64. Все команды выполняются в PowerShell.
 
 ## 1. Программное обеспечение
 
@@ -52,26 +52,26 @@ Gradle загрузит зависимости, указанные в `build.gra
 Браузер по умолчанию — Chrome. Запуск с настройками из `src/test/resources/config.properties`:
 
 ```powershell
-.\gradlew.bat test --rerun-tasks
+.\gradlew.bat test
 ```
 
 Запуск в других браузерах:
 
 ```powershell
-.\gradlew.bat test "-Dweb.browser=edge" --rerun-tasks
-.\gradlew.bat test "-Dweb.browser=firefox" --rerun-tasks
+.\gradlew.bat test "-Dweb.browser=edge"
+.\gradlew.bat test "-Dweb.browser=firefox"
 ```
 
 Chrome в режиме эмуляции мобильного браузера:
 
 ```powershell
-.\gradlew.bat test "-Dweb.browser=chrome" "-Dweb.mobile.emulation=true" --rerun-tasks
+.\gradlew.bat test "-Dweb.browser=chrome" "-Dweb.mobile.emulation=true"
 ```
 
 Запуск Chrome без отображения окна браузера:
 
 ```powershell
-.\gradlew.bat test "-Dweb.browser=chrome" "-Dweb.headless=true" --rerun-tasks
+.\gradlew.bat test "-Dweb.browser=chrome" "-Dweb.headless=true"
 ```
 
 HTML-отчёт: `build/reports/tests/test/index.html`. Для веб-тестов достаточно JDK, Gradle и выбранного браузера.
@@ -138,7 +138,7 @@ AEHD (version 2.2) is installed and usable.
 accel
 ```
 
-Для Windows с уже работающим WHPX достаточно успешной проверки `-accel-check`. Google рекомендует WHPX для новых установок и планирует завершить поддержку AEHD 31 декабря 2026 года. Условия совместимости гипервизоров описаны в [документации Android Emulator](https://developer.android.com/studio/run/emulator-acceleration).
+Для Windows с уже работающим WHPX достаточно успешной проверки `-accel-check`. Условия совместимости гипервизоров описаны в [документации Android Emulator](https://developer.android.com/studio/run/emulator-acceleration).
 
 ## 6. Создание и запуск эмулятора
 
@@ -268,7 +268,7 @@ mobile.platform.name=Android
 mobile.automation.name=UiAutomator2
 mobile.app.package=org.wikipedia
 mobile.timeout.seconds=30
-mobile.wait.for.idle.timeout.ms=10000
+mobile.wait.for.idle.timeout.ms=2000
 mobile.device.name=Medium_Phone_API_37.0
 mobile.udid=emulator-5554
 mobile.adb.path=auto
@@ -276,7 +276,7 @@ mobile.app.wait.activity=org.wikipedia.*
 mobile.new.command.timeout.seconds=120
 ```
 
-Установите `mobile.adb.path=auto` для поиска ADB через `ANDROID_HOME`, `ANDROID_SDK_ROOT` и `Path`. При необходимости можно указать полный путь к `adb.exe`. Укажите имя AVD и UDID своего устройства, если они отличаются от примера.
+В исходном файле архива задан локальный путь `D:/Android/SDK/platform-tools/adb.exe`. Приведённый выше переносимый вариант использует `mobile.adb.path=auto` для поиска ADB через `ANDROID_HOME`, `ANDROID_SDK_ROOT` и `Path`. При необходимости можно указать полный путь к `adb.exe`. Укажите имя AVD и UDID своего устройства, если они отличаются от примера.
 
 Параметры можно передавать при запуске через `-D`, сохраняя исходный файл конфигурации. Например:
 
@@ -308,7 +308,7 @@ mobile.new.command.timeout.seconds=120
 .\gradlew.bat mobileTest --tests "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldOpenArticle"
 ```
 
-Набор включает 10 сценариев и 11 тестовых запусков с учётом параметризации. Тесты выполняются последовательно; для каждого запуска создаётся отдельная сессия Appium. Состояние приложения сохраняется между сессиями. Используется отдельная тестовая статья Java version history. После успешной проверки сохранения тест удаляет её из стандартного списка.
+Набор включает 10 сценариев и 11 тестовых запусков с учётом параметризации. Тесты выполняются последовательно; одна сессия Appium создаётся на тестовый класс. Между методами приложение перезапускается, данные и языковые настройки сохраняются. Используется отдельная тестовая статья Java version history. После успешной проверки сохранения тест удаляет её из стандартного списка.
 
 HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибках сохраняются скриншоты и XML интерфейса в `build/ui-diagnostics/android/`.
 
@@ -320,9 +320,9 @@ HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибк�
 2. В PowerShell задать переменные из раздела 4 и запустить Appium Server командой `appium --address 127.0.0.1 --port 4723`.
 3. Открыть проект в IntelliJ IDEA, задать те же переменные в терминале IDE и выполнить `.\gradlew.bat mobileTest` из его корня.
 
-Для веб-тестов используется отдельная команда `.\gradlew.bat test --rerun-tasks`.
+Для веб-тестов используется отдельная команда `.\gradlew.bat test`.
 
-Веб-тесты проверены в Chrome, Edge, Firefox и мобильной эмуляции Chrome (с пропуском одного сценария категорий). Мобильный набор успешно выполнен два раза на Android 17 (API 37). Проверка Android 16 запланирована в CI.
+Матрица CI включает Android 16 и Android 17, три настольных браузера и мобильную эмуляцию Chrome. Подробности приведены в [CI.md](CI.md).
 
 
 ## 13. Полный прогон и отчёт Allure
@@ -330,7 +330,7 @@ HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибк�
 Установите Allure CLI через npm:
 
 ```powershell
-npm install -g allure
+npm install -g allure@3.34.1
 allure --version
 ```
 
@@ -342,10 +342,10 @@ allure --version
 .\gradlew.bat test mobileTest apiTest --continue
 ```
 
-Ускоренный запуск с двумя процессами для Web UI и Headless:
+Запуск полного набора в headless-режиме Web UI:
 
 ```powershell
-.\gradlew.bat test mobileTest apiTest --continue "-PwebForks=2" "-Dweb.headless=true" "-Dmobile.wait.for.idle.timeout.ms=2000"
+.\gradlew.bat test mobileTest apiTest --continue "-Dweb.headless=true"
 ```
 
 Для запуска группы smoke добавьте `"-PtestGroup=smoke"`. Группа regression включает полный набор. В каждом вызове Gradle результаты предыдущего прогона Allure удаляются один раз перед тестированием. Для общего отчёта запускайте нужные наборы одной командой.
@@ -356,3 +356,36 @@ allure open
 ```
 
 Скриншоты и исходное представление интерфейса прикрепляются при падении UI-теста. Для API сохраняются запросы и ответы.
+
+## 14. Настройки и диагностика
+
+Системные свойства `web.*`, `mobile.*` и `api.*`, переданные через `-D`, имеют приоритет над `config.properties`.
+
+| Параметр | Значение по умолчанию / назначение |
+|---|---|
+| `web.base.url`, `web.article.base.url` | `https://www.wikipedia.org/`, `https://en.wikipedia.org` |
+| `web.browser`, `web.headless` | `chrome`, `false` |
+| `web.timeout.seconds` | 20 |
+| `web.window.width`, `web.window.height` | 1920, 1080 |
+| `web.mobile.emulation` | `false`, поддерживается Chrome |
+| `web.mobile.width`, `web.mobile.height`, `web.mobile.pixel.ratio` | 390, 844, 3 |
+| `api.base.url`, `api.timeout.seconds` | `https://en.wikipedia.org/`, 20 |
+| `api.user.agent` | Идентификатор учебного проекта, задан в конфигурации |
+| `-PtestGroup` | `smoke` или `regression`; без параметра запускается весь набор |
+| `-PwebForks` | 1 по умолчанию, допустимо 1–3; для внешнего сайта рекомендуется последовательный запуск |
+
+API-тесты требуют только Java и сетевого доступа: `.\gradlew.bat apiTest`.
+
+| Симптом | Проверка и действие |
+|---|---|
+| Appium недоступен | Проверить `/status`, порт 4723 и журнал сервера |
+| ADB не найден | Проверить `ANDROID_HOME`, путь к `adb.exe` и параметр `mobile.adb.path` |
+| Устройство отсутствует или offline | `adb devices -l`, проверить UDID и завершение загрузки |
+| Wikipedia отсутствует | `adb shell pm path org.wikipedia`, установить APK и завершить onboarding |
+| Тайм-аут элемента UI | Открыть отчёт Gradle, скриншот и HTML/XML из `build/ui-diagnostics/` |
+| HTTP 429 | Проверить доступность Wikipedia через workflow Connectivity Diagnostics, прекратить повторные запросы при ограничении |
+| Gradle Wrapper в Linux без права исполнения | В локальном Git выполнить `git update-index --chmod=+x gradlew`, затем зафиксировать изменение |
+
+Для повторной диагностики отдельного мобильного сценария можно использовать фильтр `--tests "*MobileNavigationTest.shouldOpenArticleFromHistory"`. Отдельный успешный запуск полезен при исследовании нестабильности; состояние приложения между методами сохраняется.
+
+Описание сценариев: [TESTING.md](TESTING.md). Автоматизация: [CI.md](CI.md). [Вернуться к README](../README.md).
