@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - environment: chrome
@@ -59,10 +60,8 @@ jobs:
             chrome) google-chrome --version ;;
             firefox) firefox --version ;;
           esac | tee build/ci-diagnostics/browser.txt
-          forks=2
-          if [[ "$EMULATION" == true ]]; then forks=1; fi
           bash gradlew --no-daemon test -Dweb.headless=true \
-            "-Dweb.browser=$BROWSER" "-Dweb.mobile.emulation=$EMULATION" "-PwebForks=$forks"
+            "-Dweb.browser=$BROWSER" "-Dweb.mobile.emulation=$EMULATION" "-PwebForks=1"
       - name: Run Edge tests on Windows
         if: ${{ matrix.environment == 'edge' }}
         shell: pwsh
@@ -97,11 +96,14 @@ jobs:
           overwrite: true
 
   mobile:
+    needs: web
+    if: ${{ !cancelled() }}
     name: Android / API ${{ matrix.api }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         api: [36, 37]
     steps:
@@ -169,6 +171,8 @@ jobs:
           overwrite: true
 
   api:
+    needs: mobile
+    if: ${{ !cancelled() }}
     name: API
     runs-on: ubuntu-24.04
     timeout-minutes: 10
