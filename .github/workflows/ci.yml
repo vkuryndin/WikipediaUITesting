@@ -190,6 +190,7 @@ jobs:
       passed: ${{ steps.results.outputs.passed }}
       expected: ${{ steps.results.outputs.expected }}
       skipped: ${{ steps.results.outputs.skipped }}
+      pages_artifact: github-pages-${{ github.run_attempt }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -234,6 +235,7 @@ jobs:
         if: ${{ github.ref_name == github.event.repository.default_branch }}
         uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: ${{ steps.generate.outputs.path }}
 
   regression-status:
@@ -269,6 +271,8 @@ jobs:
       - name: Deploy report
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.report.outputs.pages_artifact }}
 
   badge:
     name: Publish tests badge

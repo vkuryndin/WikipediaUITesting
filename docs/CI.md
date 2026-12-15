@@ -185,7 +185,7 @@ allure generate --config .github/allure/allurerc.mjs ci-results/*
 
 ### Publish Allure to GitHub Pages
 
-`report` формирует Pages-артефакт через `actions/upload-pages-artifact@v4` только в default branch. Задание `pages` запускается после успешного `report` в default branch и использует `actions/deploy-pages@v4`. В настройках репозитория для Pages требуется источник GitHub Actions и доступ к окружению `github-pages`. Адрес отчёта: [WikipediaUITesting Allure Report](https://vkuryndin.github.io/WikipediaUITesting/).
+`report` формирует Pages-артефакт через `actions/upload-pages-artifact@v4` только в default branch. Имя артефакта включает номер попытки запуска (`github-pages-${{ github.run_attempt }}`) и передаётся заданию `pages` через выходной параметр `report`. При повторном запуске только публикации используется артефакт ранее выполненного задания `report`. Задание `pages` запускается после успешного `report` в default branch и использует `actions/deploy-pages@v4`. В настройках репозитория для Pages требуется источник GitHub Actions и доступ к окружению `github-pages`. Адрес отчёта: [WikipediaUITesting Allure Report](https://vkuryndin.github.io/WikipediaUITesting/).
 
 Regression validation и публикация зависят от report независимо друг от друга. Успешная генерация отчёта с ошибками тестов позволяет опубликовать его; общий результат CI остаётся неуспешным при падении тестового задания или валидации. Отчётность позволяет анализировать и частичный прогон.
 
@@ -193,7 +193,7 @@ Regression validation и публикация зависят от report нез�
 |---|---|---|
 | `allure-report` | Готовый HTML-отчёт | 30 дней |
 | `allure-history` | `history.jsonl` для следующих запусков | 90 дней |
-| `github-pages` | Пакет публикации Pages в default branch | По настройкам Pages action |
+| `github-pages-<номер попытки>` | Пакет публикации Pages в default branch | По настройкам Pages action |
 
 ### Публикация бейджей
 
