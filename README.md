@@ -8,7 +8,6 @@
 
 | Показатель | Значение |
 |---|---|
-| Версия проекта | `1.0.0-SNAPSHOT` |
 | Java / Gradle | 17 / 9.8.0 |
 | Сборка, PMD, CPD, OSV | [![General Build](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml/badge.svg)](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml) |
 | Полная регрессия | [![Full CI](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml/badge.svg)](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) |
@@ -30,7 +29,7 @@
 ## Дополнительные возможности
 
 - Пять API-тестов на REST Assured с проверкой структуры и содержимого ответов MediaWiki.
-- Кроссбраузерное тестирование в Chrome, Firefox, Edge и мобильной эмуляции Chrome; матрица Android 16 и Android 17.
+- Кроссбраузерное тестирование в Chrome, Firefox, Edge и мобильной эмуляции Chrome; тестирование мобильного приложения на Android 16 и Android 17.
 - Предварительная проверка Android-окружения, переиспользование Appium-сессии внутри класса и подготовка статьи по deep link для сценариев работы со статьёй.
 - Централизованное исключение известных баннеров пожертвований из Web UI-сценариев, обработка отдельных диалогов Android и идентификация тестового клиента в User-Agent.
 - Автоматическая компиляция, статический анализ PMD, поиск дублирования CPD и проверка разрешённых зависимостей через OSV.
@@ -58,26 +57,33 @@
 
 ```mermaid
 flowchart TD
-    T[TestNG: тестовые сценарии] --> W[WebTestSteps]
-    T --> M[MobileTestSteps]
+    T[TestNG: тестовые сценарии] --> BW[BaseWebTest]
+    T --> BM[BaseMobileTest]
     T --> A[WikipediaApiClient]
+    BW --> WF[WebDriverFactory]
+    BM --> MF[MobileDriverFactory]
+    BW --> W[WebTestSteps]
+    BM --> M[MobileTestSteps]
     W --> WP[Web Page Objects и компоненты]
     M --> MP[Android Page Objects]
-    F[Фабрики WebDriver и AndroidDriver] --> WP
-    F --> MP
-    C[TestConfig] --> F
-    C --> WP
-    C --> MP
-    C --> A
-    D[Тестовые данные] --> T
-    WP --> S[Selenium / браузер]
-    MP --> AP[Appium / UiAutomator2]
-    S --> WEB[Wikipedia Web]
-    AP --> AND[Wikipedia Android]
-    A --> API[MediaWiki Action API]
-    T --> R[Allure и Gradle]
+    WF --> WD[WebDriver / Selenium]
+    MF --> AD[AndroidDriver / Appium]
+    WP --> WD
+    MP --> AD
+    A --> RA[REST Assured]
+    WD --> WEB[Wikipedia Web]
+    AD --> AND[Wikipedia Android]
+    RA --> API[MediaWiki Action API]
+    BW --> DIAG[Диагностика UI]
+    BM --> DIAG
+    BM --> ENV[MobileEnvironmentValidator]
+    DIAG --> R[Allure: вложения]
+    W --> R
+    M --> R
     A --> R
 ```
+
+Базовые тестовые классы создают драйверы через фабрики и передают их объектам шагов и страниц. `TestConfig` предоставляет настройки, `WikipediaTestData` и `MobileTestData` — тестовые данные. Gradle запускает наборы TestNG и формирует отчёты; GitHub Actions управляет окружениями и публикацией результатов. Инфраструктура запуска описана отдельно в [CI.md](docs/CI.md).
 
 Все тестовые классы размещены в `src/test/java/org/wikipedia/testing`.
 
@@ -95,9 +101,9 @@ flowchart TD
 
 Page Object Model отделяет работу с интерфейсом от проверок бизнес-сценариев. Общие операции вынесены в базовые классы страниц и компоненты. Фабрики создают драйверы на основании конфигурации; TestNG управляет подготовкой и завершением сессий. Тестовые данные централизованы, параметры окружения можно переопределять системными свойствами JVM.
 
-## Окружения и состав регрессии
+## Поддерживаемые тестовые окружения
 
-| Окружение | Runner в CI | Запуски |
+| Окружение | Runner в CI | Тестовые сценарии |
 |---|---|---:|
 | Chrome | Ubuntu 24.04 | 17 |
 | Firefox | Ubuntu 24.04 | 17 |
@@ -108,7 +114,9 @@ Page Object Model отделяет работу с интерфейсом от �
 | MediaWiki Action API | Ubuntu 24.04 | 5 |
 | **Всего** | | **95** |
 
-Локальная инструкция рассчитана на Windows 10 x64 и PowerShell. Для Chrome Mobile предусмотрен условный пропуск проверки категории при интерфейсе Minerva. Состав набора: 30 методов TestNG, 33 запуска при выполнении одного веб-, одного мобильного и API-набора; полная матрица включает 95 запусков. Условия проверки результата матрицы описаны в [CI.md](docs/CI.md).
+Локальная инструкция рассчитана на Windows 10 x64 и PowerShell. Состав набора: 30 методов TestNG, 33 выполнения с учётом параметризации при запуске одного веб-набора, одного мобильного набора и API-тестов. Полная регрессия в CI предусматривает 95 результатов.
+
+В мобильном интерфейсе Wikipedia (Minerva) стандартный переход к категории статьи недоступен. Поэтому при обнаружении Minerva в Chrome Mobile проверка перехода к категории условно пропускается. В настольных браузерах сценарий выполняется полностью. Условия итоговой проверки описаны в [CI.md](docs/CI.md).
 
 ## Запуск тестов
 
@@ -153,6 +161,26 @@ allure open
 | Wikipedia Connectivity Diagnostics | Проверка HTTP-доступа к Wikipedia через curl, Firefox и Chrome |
 
 Полная регрессия выполняется последовательно по группам Web UI → Android UI → API. Генерация отчёта, валидация результатов и публикация на GitHub Pages выделены в отдельные задания. Подробности конфигурации, качества, безопасности, артефактов и диагностики приведены в [CI.md](docs/CI.md).
+
+## Отчёты о тестировании
+
+[Открыть Allure Report](https://vkuryndin.github.io/WikipediaUITesting/) — объединённый отчёт полной регрессии с результатами по окружениям, шагами тестовых сценариев, историей запусков, скриншотами и другими диагностическими вложениями.
+
+[История запусков Full CI](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) содержит журналы выполнения и артефакты каждого запуска. [CI.md](docs/CI.md) описывает формирование и публикацию отчёта.
+
+## Проблемы и их решения
+
+| Проблема | Решение в проекте |
+|---|---|
+| Ограничения HTTP 429 при обращении к Wikipedia из GitHub Actions | Идентификация автоматизированного клиента через User-Agent, последовательный запуск конфигураций и остановка дальнейших запросов при обнаружении ограничения |
+| Баннеры пожертвований перекрывают элементы интерфейса | Общая обработка известных веб-баннеров средствами CSS; обработка диалогов мобильного приложения средствами Appium |
+| Различия настольного и мобильного интерфейсов Wikipedia | Адаптация локаторов и действий для Minerva, условный пропуск проверки категорий |
+| Различия XML-разметки Android 16 и Android 17 | Локаторы, учитывающие доступные атрибуты элементов в обеих версиях Android |
+| Аппаратное ускорение Android Emulator в окружении VMware Workstation | Выбор и ручная установка AEHD 2.2.0 для запуска эмулятора без включения Hyper-V и WHPX |
+| Длительное выполнение мобильных тестов | Переиспользование Appium-сессий, перезапуск приложения между методами и открытие статьи по deep link при подготовке сценариев |
+| Сбои при загрузке Android Emulator в CI | Общий скрипт подготовки и запуска эмулятора с журналами SDK, KVM, QEMU, ADB и Android |
+| Длительная проверка исправлений при полной регрессии | Отдельные workflows для Chrome Mobile, Android 17 и диагностики доступа к Wikipedia |
+| Отчётность при ошибках тестов и неполной регрессии | Раздельные задания генерации Allure, проверки результатов и публикации отчёта |
 
 ## Документация
 

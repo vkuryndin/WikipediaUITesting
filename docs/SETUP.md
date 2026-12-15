@@ -4,21 +4,32 @@
 
 ## 1. Программное обеспечение
 
-Установите следующие компоненты:
+Программное обеспечение проверенного локального окружения. Компоненты Android и Appium используются для мобильных тестов; Allure CLI — для формирования отчёта.
 
-| Компонент | Проверенная версия | Источник |
-|---|---|---|
-| JDK (Eclipse Temurin) | 17.0.21.1 | [Adoptium](https://adoptium.net/) |
-| IntelliJ IDEA | — | [JetBrains](https://www.jetbrains.com/idea/download/) |
-| Git | — | [Git for Windows](https://git-scm.com/download/win) |
-| Google Chrome, Microsoft Edge, Mozilla Firefox | — | Официальные сайты браузеров |
-| Node.js / npm | 24.15.0 / 11.12.1 | [Node.js](https://nodejs.org/) |
-| Android Studio | Rabbit 3 (2026.2.3) | [Android Developers](https://developer.android.com/studio) |
-| Appium Server | 4.1.0 | npm |
-| UiAutomator2 | 10.8.6 | Appium CLI |
-| Appium Inspector (для исследования интерфейса) | 2026.12.1 | [GitHub Releases](https://github.com/appium/appium-inspector/releases) |
+| Компонент | Проверенная версия | Назначение | Источник и способ установки |
+|---|---|---|---|
+| JDK (Eclipse Temurin) | 17.0.21.1 | Компиляция и выполнение тестов | [Adoptium](https://adoptium.net/), вручную |
+| IntelliJ IDEA | — | Среда разработки | [JetBrains](https://www.jetbrains.com/idea/download/), вручную |
+| Git | — | Работа с репозиторием | [Git for Windows](https://git-scm.com/download/win), вручную |
+| Gradle Wrapper | 9.8.0 | Сборка и запуск тестов | Поставляется в репозитории; Gradle загружается автоматически |
+| Google Chrome, Microsoft Edge, Mozilla Firefox | — | Web UI | Официальные сайты браузеров, вручную |
+| Драйверы браузеров | По версии браузера | Управление браузером через Selenium | Автоматически через Selenium Manager |
+| Node.js / npm | 24.15.0 / 11.12.1 | Установка Appium и Allure CLI | [Node.js](https://nodejs.org/), вручную |
+| Android Studio | Rabbit 3 (2026.2.3) | Управление SDK и AVD | [Android Developers](https://developer.android.com/studio), вручную |
+| Android SDK Platform | API 37.0 | Платформа Android 17 | SDK Manager, раздел 4 |
+| Android SDK Platform-Tools (ADB) | 37.0.3 | Управление Android-устройством | SDK Manager, раздел 4 |
+| Android SDK Build-Tools | — | Инструменты Android SDK | SDK Manager, раздел 4 |
+| Android SDK Command-line Tools | — | Управление пакетами SDK | SDK Manager, раздел 4 |
+| Android Emulator | 37.3.10.0 | Эмуляция Android-устройства | SDK Manager, раздел 4 |
+| Android Emulator Hypervisor Driver (AEHD) | 2.2.0 | Аппаратное ускорение без Hyper-V и WHPX | [Релизы AEHD](https://github.com/google/android-emulator-hypervisor-driver/releases), [раздел 5](#5-аппаратное-ускорение-эмулятора) |
+| Android System Image | API 37.0, Google Play, x86_64 | Системный образ Android | Device Manager, раздел 6 |
+| Wikipedia APK | 50624-r-2026-12-11 | Тестируемое приложение | [Wikimedia](https://releases.wikimedia.org/mobile/android/wikipedia/stable/), установка через ADB |
+| Appium Server | 4.1.0 | Автоматизация Mobile UI | npm, раздел 8 |
+| UiAutomator2 | 10.8.6 | Драйвер автоматизации Android | Appium CLI, раздел 8 |
+| Appium Inspector | 2026.12.1 | Исследование интерфейса при разработке | [GitHub Releases](https://github.com/appium/appium-inspector/releases), вручную |
+| Allure CLI | 3.34.1 | Формирование отчётов | npm, раздел 13 |
 
-Gradle 9.8.0 поставляется через Gradle Wrapper проекта. Драйверы браузеров загружаются автоматически через Selenium Manager.
+Прочерк означает, что конкретная локальная версия компонента не зафиксирована. Java-библиотеки автоматически загружаются Gradle согласно `build.gradle.kts`.
 
 Проверьте доступность Java, Git и Node.js в PowerShell. Переменная `JAVA_HOME` должна указывать на каталог установленного JDK 17. При необходимости задайте её в текущем сеансе PowerShell: `$env:JAVA_HOME = Read-Host "JDK location"` (путь к каталогу JDK) и `$env:Path = "$env:JAVA_HOME\bin;$env:Path"`.
 
@@ -110,7 +121,7 @@ emulator -version
 & "$env:ANDROID_HOME\emulator\emulator.exe" -accel-check
 ```
 
-При использовании VMware Workstation запуск эмулятора проверен с Android Emulator Hypervisor Driver (AEHD) 2.2. Установка AEHD устраняет ошибку о неподдерживаемом Intel HAXM в проверенной конфигурации.
+В процессе настройки требовалось сохранить работоспособность VMware Workstation и обеспечить аппаратное ускорение Android Emulator. Для этого был выбран Android Emulator Hypervisor Driver (AEHD) 2.2.0 — альтернативный способ ускорения без включения Hyper-V и Windows Hypervisor Platform (WHPX). В проверенном окружении ручная установка AEHD решила проблему с неподдерживаемым Intel HAXM. Аппаратная виртуализация Intel VT-x или AMD-V должна оставаться включённой в BIOS/UEFI. Вариант с WHPX подходит для окружений, где его использование совместимо с остальным программным обеспечением.
 
 Порядок установки AEHD при необходимости:
 
@@ -229,7 +240,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:4723/status" | ConvertTo-Json -Depth 5
 
 ## 9. Appium Inspector
 
-Appium Inspector использовался при разработке тестов для получения структуры экранов и локаторов. Этот шаг нужен при исследовании интерфейса или отладке локаторов; готовый набор тестов запускается самостоятельно.
+В процессе разработки мобильных тестов Appium Inspector использовался для изучения структуры интерфейса Wikipedia, определения атрибутов элементов, подбора локаторов и их проверки на разных экранах приложения. Полученные локаторы использованы при реализации Page Objects.
 
 Установите Appium Inspector и заполните параметры подключения:
 
@@ -276,7 +287,7 @@ mobile.app.wait.activity=org.wikipedia.*
 mobile.new.command.timeout.seconds=120
 ```
 
-В исходном файле архива задан локальный путь `D:/Android/SDK/platform-tools/adb.exe`. Приведённый выше переносимый вариант использует `mobile.adb.path=auto` для поиска ADB через `ANDROID_HOME`, `ANDROID_SDK_ROOT` и `Path`. При необходимости можно указать полный путь к `adb.exe`. Укажите имя AVD и UDID своего устройства, если они отличаются от примера.
+Для настройки на другом компьютере приведённый выше вариант использует `mobile.adb.path=auto` для поиска ADB через `ANDROID_HOME`, `ANDROID_SDK_ROOT` и `Path`. При необходимости можно указать полный путь к `adb.exe`. Укажите имя AVD и UDID своего устройства, если они отличаются от примера.
 
 Параметры можно передавать при запуске через `-D`, сохраняя исходный файл конфигурации. Например:
 
@@ -308,7 +319,7 @@ mobile.new.command.timeout.seconds=120
 .\gradlew.bat mobileTest --tests "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldOpenArticle"
 ```
 
-Набор включает 10 сценариев и 11 тестовых запусков с учётом параметризации. Тесты выполняются последовательно; одна сессия Appium создаётся на тестовый класс. Между методами приложение перезапускается, данные и языковые настройки сохраняются. Используется отдельная тестовая статья Java version history. После успешной проверки сохранения тест удаляет её из стандартного списка.
+Набор включает 10 тестовых методов и 11 сценариев с учётом параметризации. Тесты выполняются последовательно; одна сессия Appium создаётся на тестовый класс. Между методами приложение перезапускается, данные и языковые настройки сохраняются. Используется отдельная тестовая статья Java version history. После успешной проверки сохранения тест удаляет её из стандартного списка.
 
 HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибках сохраняются скриншоты и XML интерфейса в `build/ui-diagnostics/android/`.
 
@@ -322,7 +333,7 @@ HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибк�
 
 Для веб-тестов используется отдельная команда `.\gradlew.bat test`.
 
-Матрица CI включает Android 16 и Android 17, три настольных браузера и мобильную эмуляцию Chrome. Подробности приведены в [CI.md](CI.md).
+В CI тесты выполняются на Android 16 и Android 17, в трёх настольных браузерах и в режиме мобильной эмуляции Chrome; также выполняются API-тесты. Подробности приведены в [CI.md](CI.md).
 
 
 ## 13. Полный прогон и отчёт Allure

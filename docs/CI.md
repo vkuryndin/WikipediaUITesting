@@ -6,52 +6,65 @@ GitHub Actions автоматизирует компиляцию, контрол
 
 | Workflow | Файл | Триггер | Назначение |
 |---|---|---|---|
-| General Build | [`build.yml`](../.github/workflows/build.yml) | Push, Pull Request, вручную | Компиляция, PMD, CPD, OSV |
-| Full CI with Allure reports | [`ci.yml`](../.github/workflows/ci.yml) | Вручную | Полная матрица тестов, Allure, проверка регрессии, GitHub Pages |
-| Chrome Mobile Tests | [`chrome-mobile.yml`](../.github/workflows/chrome-mobile.yml) | Вручную | Отдельный Web UI в мобильной эмуляции |
-| Android 17 Tests | [`android-diagnostics.yml`](../.github/workflows/android-diagnostics.yml) | Вручную | Android 17 с расширенной диагностикой и мобильными тестами |
-| Wikipedia Connectivity Diagnostics | [`diagnostics.yml`](../.github/workflows/diagnostics.yml) | Вручную | Проверка доступа к Wikipedia |
+| General Build | [`build.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/build.yml) | Push, Pull Request, вручную | Компиляция, PMD, CPD, OSV |
+| Full CI with Allure reports | [`ci.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/ci.yml) | Вручную | Полная регрессия, Allure, проверка регрессии, GitHub Pages |
+| Chrome Mobile Tests | [`chrome-mobile.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/chrome-mobile.yml) | Вручную | Отдельный Web UI в мобильной эмуляции |
+| Android 17 Tests | [`android-diagnostics.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/android-diagnostics.yml) | Вручную | Android 17 с расширенной диагностикой и мобильными тестами |
+| Wikipedia Connectivity Diagnostics | [`diagnostics.yml`](https://github.com/vkuryndin/WikipediaUITesting/actions/workflows/diagnostics.yml) | Вручную | Проверка доступа к Wikipedia |
 
 General Build выполняется независимо от тестовых workflows. Полная регрессия и три отдельных ручных workflow используют общую группу `wikipedia-full-regression` с `cancel-in-progress: false`. Это ограничивает одновременно выполняющиеся запуски, обращающиеся к Wikipedia. GitHub Actions допускает один активный и один ожидающий запуск в группе; новый ожидающий запуск может заменить предыдущий ожидающий.
 
 ## 2. Архитектура CI
 
+### General Build
+
 ```mermaid
 flowchart TD
-    subgraph BUILD[General Build]
-        B0[Push / PR / ручной запуск] --> B1[Java 17 и Gradle cache]
-        B1 --> B2[Компиляция и разрешение зависимостей]
-        B2 --> B3[Установка PMD]
-        B3 --> B4[PMD и CPD]
-        B2 --> B5[OSV]
-        B4 --> B6[build-quality]
-        B5 --> B6
-    end
-    subgraph FULL[Full CI with Allure reports]
-        F0[Ручной запуск] --> W[Web UI: 4 окружения / 68 запусков]
-        W --> M[Android UI: 2 окружения / 22 запуска]
-        M --> A[API: 5 запусков]
-        W --> R[Сбор результатов семи окружений]
-        M --> R
-        A --> R
-        R --> V[Подсчёт результатов и флаг complete]
-        V --> H[Восстановление истории]
-        H --> G[Генерация Allure и сохранение артефактов]
-        G --> Q[Regression validation]
-        G --> P{Отчёт готов и ветка основная?}
-        P -->|Да| D[Публикация GitHub Pages]
-        P -->|Нет| E[Публикация пропущена]
-    end
-    subgraph MANUAL[Отдельные ручные workflows]
-        C[Chrome Mobile Tests] --> C1[17 запусков и результаты]
-        N[Android 17 Tests] --> N1[SDK / KVM / AVD / Appium / 11 запусков]
-        N1 --> N2[Диагностика и результаты]
-        X[Wikipedia Connectivity Diagnostics] --> X1[curl / Firefox / Chrome]
-        X1 --> X2[wikipedia-diagnostics]
-    end
+    B0[Push / Pull Request / ручной запуск] --> B1[Java 17 и Gradle cache]
+    B1 --> B2[Компиляция и разрешение зависимостей]
+    B2 --> B3[Установка PMD]
+    B3 --> B4[PMD и CPD]
+    B4 --> B5[OSV — при успешной компиляции]
+    B5 --> B6[Артефакт build-quality]
 ```
 
-Стрелки описывают зависимости и поток результатов; условия выполнения при сбоях и отмене приведены ниже.
+### Full CI with Allure reports
+
+```mermaid
+flowchart TD
+    F0[Ручной запуск] --> W[Web UI: 4 окружения / 68 сценариев]
+    W --> M[Android UI: 2 окружения / 22 сценария]
+    M --> A[API: 5 сценариев]
+    A --> R[Сбор результатов Web UI, Android UI и API]
+    R --> V[Подсчёт результатов и флаг complete]
+    V --> H[Восстановление истории Allure]
+    H --> G[Генерация Allure и сохранение артефактов]
+    G --> Q[Regression validation]
+    G --> P[GitHub Pages — при готовом отчёте и основной ветке]
+```
+
+### Отдельные ручные workflows
+
+```mermaid
+flowchart TD
+    C[Chrome Mobile Tests] --> C1[Web UI: 17 сценариев]
+    C1 --> C2[Результаты и диагностика Chrome Mobile]
+```
+
+```mermaid
+flowchart TD
+    N[Android 17 Tests] --> N1[SDK / KVM / AVD / Appium]
+    N1 --> N2[Mobile UI: 11 сценариев]
+    N2 --> N3[Результаты и диагностика Android]
+```
+
+```mermaid
+flowchart TD
+    X[Wikipedia Connectivity Diagnostics] --> X1[curl / Firefox / Chrome последовательно]
+    X1 --> X2[Артефакт wikipedia-diagnostics]
+```
+
+Диаграммы показывают последовательность этапов каждого независимого workflow. В Full CI результаты всех трёх тестовых групп поступают в Allure, а проверка регрессии и публикация зависят от генерации отчёта независимо друг от друга. Условия выполнения при сбоях и отмене описаны в соответствующих разделах.
 
 ## 3. General Build
 
@@ -82,7 +95,7 @@ General Build проверяет код и зависимости без зап�
 
 ## 4. Full CI with Allure reports
 
-### Матрица
+### Конфигурации тестирования
 
 | Группа | Окружение / параметры | Runner | Запуски | Тайм-аут job |
 |---|---|---|---:|---:|
@@ -95,17 +108,17 @@ General Build проверяет код и зависимости без зап�
 | API | REST Assured | Ubuntu 24.04 | 5 | 10 мин |
 | **Всего** | | | **95** | |
 
-Web и Android используют `strategy.fail-fast: false` и `max-parallel: 1`. В пределах каждой матрицы запускается одно задание одновременно; точную очередность её элементов определяет GitHub Actions. Группа Android зависит от Web, API зависит от Android. Эти этапы используют `if: !cancelled()`, поэтому могут выполняться после ошибок предыдущих групп. Генерация отчёта зависит от всех трёх групп и также выполняется при отсутствии отмены. Тайм-ауты отдельных jobs ограничивают длительность зависаний.
+Web и Android используют `strategy.fail-fast: false` и `max-parallel: 1`. В каждой группе одновременно выполняется одно задание; очередность конфигураций определяет GitHub Actions. Группа Android зависит от Web, API зависит от Android. Эти этапы используют `if: !cancelled()`, поэтому могут выполняться после ошибок предыдущих групп. Генерация отчёта зависит от всех трёх групп и также выполняется при отсутствии отмены. Тайм-ауты отдельных jobs ограничивают длительность зависаний.
 
 ### Web UI
 
 Linux использует `web.sh`: вывод версии браузера, вызов Gradle с `web.headless=true`, `web.browser`, `web.mobile.emulation` и `webForks=1`. Браузеры предоставляются runner-образом. Windows использует `edge.ps1`, который записывает версии Edge и EdgeDriver и запускает `gradlew.bat` с соответствующими параметрами. Selenium Manager используется для управления драйверами. Конфигурация Java одинакова во всех тестовых задачах.
 
-Chrome Mobile использует устройство с viewport 390 × 844, DPR 3, touch и мобильными Client Hints. Тесты используют общие Page Objects с учётом Minerva; категория условно пропускается при мобильном интерфейсе. Фабрика браузеров добавляет к исходному User-Agent идентификатор проекта. При распознавании HTTP 429 в завершении неуспешного сценария оставшиеся запросы в тестовом процессе прекращаются.
+Chrome Mobile использует устройство с viewport 390 × 844, DPR 3, touch и мобильными Client Hints. Тесты используют общие Page Objects с учётом Minerva. В мобильном интерфейсе Wikipedia (Minerva) стандартный переход к категории статьи недоступен. Поэтому при обнаружении Minerva в Chrome Mobile проверка перехода к категории условно пропускается. В настольных браузерах сценарий выполняется полностью. Фабрика браузеров добавляет к исходному User-Agent идентификатор проекта. При распознавании HTTP 429 в завершении неуспешного сценария оставшиеся запросы в тестовом процессе прекращаются.
 
 ### Android UI
 
-Обе версии Android используют **один и тот же** `android-diagnostics.sh`. Значение `SDK_API` передаётся матрицей. Это самостоятельный запуск Android Emulator из Bash; внешняя action android-emulator-runner в текущем workflow отсутствует.
+Обе версии Android используют **один и тот же** `android-diagnostics.sh`. Значение `SDK_API` определяется конфигурацией окружения. Android Emulator запускается непосредственно из Bash.
 
 | Стадия | Действия |
 |---|---|
@@ -134,7 +147,7 @@ Chrome Mobile использует устройство с viewport 390 × 844, 
 
 ### Статусы и артефакты
 
-В каждом задании основной матрицы и API шаг `report.sh status` сохраняет текущий `job.status` в `build/ci-diagnostics/status.txt`. Загрузка результатов выполняется с `always()`. Артефакты называются `results-chrome`, `results-firefox`, `results-edge`, `results-chrome-mobile`, `results-android-36`, `results-android-37`, `results-api`. Срок хранения — 14 дней. При наличии сохраняются Allure results, HTML/XML-отчёты Gradle и диагностические каталоги соответствующего окружения.
+В каждом тестовом задании Full CI шаг `report.sh status` сохраняет текущий `job.status` в `build/ci-diagnostics/status.txt`. Загрузка результатов выполняется с `always()`. Артефакты называются `results-chrome`, `results-firefox`, `results-edge`, `results-chrome-mobile`, `results-android-36`, `results-android-37`, `results-api`. Срок хранения — 14 дней. При наличии сохраняются Allure results, HTML/XML-отчёты Gradle и диагностические каталоги соответствующего окружения.
 
 ## 5. Allure, проверка регрессии и публикация
 
@@ -160,7 +173,7 @@ allure generate --config .github/allure/allurerc.mjs ci-results/*
 
 Отдельное задание `regression-status` зависит от `report` и проверяет флаг `complete`. В текущем `prepare-results.py` для каждого окружения одновременно требуются точное ожидаемое количество результатов, статус `passed` у каждого результата и `success` у job. При `complete != true` проверка завершает работу с ошибкой.
 
-**Особенность текущей конфигурации:** условный пропуск категории в Chrome Mobile при Minerva предусмотрен тестом. При таком пропуске ожидаемый функциональный результат составляет 94 passed + 1 skipped, однако действующий валидатор требует 95 passed и помечает регрессию как неполную. Это несоответствие в проверке результата матрицы требуется устранить отдельным изменением CI: разрешить только конкретный предусмотренный пропуск при сохранении проверки количества результатов и остальных статусов.
+При обнаружении Minerva тест категорий условно пропускается. В этом случае функциональный результат полной регрессии составляет 94 passed и 1 skipped. Текущая проверка `complete` требует 95 passed, поэтому такой результат отмечается как неполная регрессия; Allure-отчёт формируется и публикуется по общим правилам.
 
 ### Publish Allure to GitHub Pages
 
@@ -176,21 +189,25 @@ Regression validation и публикация зависят от report нез�
 
 ## 6. Отдельные workflows для диагностики
 
+В процессе разработки возникли проблемы с доступом к Wikipedia из GitHub Actions, выполнением тестов в Chrome Mobile и загрузкой Android 17. Для воспроизведения ошибок и проверки исправлений были добавлены отдельные workflows. Они позволяют проверять проблемные окружения и собирать диагностические данные без полной регрессии.
+
 ### Chrome Mobile Tests
 
 Ручной запуск: **Actions → Chrome Mobile Tests → Run workflow**. Runner Ubuntu 24.04, Java 17, тайм-аут job 15 минут. Вызывается тот же `web.sh` с `BROWSER=chrome`, `EMULATION=true`. Выполняются 17 запусков Web UI; пропуск категории возможен при Minerva. Статус и диагностические материалы сохраняются в `results-chrome-mobile` на 14 дней.
 
 ### Android 17 Tests
 
-Ручной запуск: **Actions → Android 17 Tests → Run workflow**. Runner Ubuntu 24.04, Java 17, Node.js 24, тайм-аут job 35 минут. Вызывается `android-diagnostics.sh` с `SDK_API=37.0`; при успешной подготовке выполняются 11 мобильных тестов. В текущей конфигурации отдельный режим boot-only отсутствует. Результаты и логи сохраняются в `android-37-diagnostics` на 14 дней. Используется тот же путь подготовки окружения, что и в полной регрессии.
+Ручной запуск: **Actions → Android 17 Tests → Run workflow**. Runner Ubuntu 24.04, Java 17, Node.js 24, тайм-аут job 35 минут. Вызывается `android-diagnostics.sh` с `SDK_API=37.0`; при успешной подготовке выполняются 11 мобильных тестов. Результаты и логи сохраняются в `android-37-diagnostics` на 14 дней. Используется тот же путь подготовки окружения, что и в полной регрессии.
 
 ### Wikipedia Connectivity Diagnostics
 
 Ручной запуск: **Actions → Wikipedia Connectivity Diagnostics → Run workflow**. Runner Ubuntu 24.04, Python 3.12, Selenium 4.55.0 и websocket-client 1.9.2. Тайм-аут job 10 минут. `diagnose-wikipedia.py` проверяет страницу Selenium последовательно через curl, Firefox и Chrome с идентифицирующим User-Agent. Для браузеров используется WebDriver BiDi: сохраняются HTTP-ответы и заголовки, итоговый URL, заголовок страницы, HTML и скриншот. Успешный браузерный probe требует HTTP 200, непустого заголовка статьи и отсутствия обнаруженного ограничения. При HTTP 429/503 или другой неуспешной проверке последующие сетевые пробы пропускаются. Между успешными проверками выдерживается пауза 5 секунд. Артефакт `wikipedia-diagnostics` хранится 14 дней; в нём доступны `environment.json`, `summary.json`, HTTP-данные и материалы браузерных проб.
 
-Эти workflows позволяют повторять отдельную проблемную конфигурацию без запуска остальных тестов. Они сохраняют собственные результаты и не запускают объединение Allure, Regression validation и Pages; для общего отчёта предназначен Full CI.
+Chrome Mobile Tests и Android 17 Tests используют общий с Full CI тестовый код, конфигурацию и скрипты запуска. Connectivity Diagnostics выполняет самостоятельные проверки доступности Wikipedia. Результаты и диагностические материалы каждого workflow сохраняются в собственных артефактах. Формирование объединённого Allure-отчёта, итоговая проверка регрессии и публикация на GitHub Pages выполняются в рамках Full CI.
 
-## 7. Диагностика Android и поиск причин ошибок
+## 7. Диагностика мобильного тестирования
+
+Для диагностики проблем с запуском эмуляторов и выполнением мобильных тестов реализован общий механизм сбора журналов и сведений о состоянии окружения. Он используется в полной регрессии на Android 16 и Android 17, а также при отдельном запуске Android 17 Tests. Диагностические материалы помогают определить этап возникновения ошибки и установить её причину.
 
 `android-diagnostics.sh` записывает название каждой стадии в `stages.log`. При штатном выходе и обрабатываемых ошибках сохраняется итоговый `diagnostic-status.txt`; при ошибке последние 60 строк `emulator.log` выводятся в консоль, если журнал существует. В Job Summary указываются статус, стадия и код возврата. Доступность отдельных файлов зависит от того, до какого этапа дошла подготовка устройства.
 
@@ -219,7 +236,7 @@ Regression validation и публикация зависят от report нез�
 | Appium не готов | `appium.log`, `mobile-tests.log` |
 | Падение UI-сценария | Gradle XML/HTML, Allure, `build/ui-diagnostics/` |
 | HTTP 429 / 503 | Connectivity Diagnostics, HTTP-ответы и скриншоты |
-| Ошибка Allure или неполная матрица | Job Summary `report`, отдельное задание Regression validation, статусы и наличие артефактов |
+| Ошибка Allure или неполная регрессия | Job Summary `report`, отдельное задание Regression validation, статусы и наличие артефактов |
 
 ## 8. Скрипты и права доступа
 
@@ -238,10 +255,8 @@ Regression validation и публикация зависят от report нез�
 
 Workflows используют `contents: read` и checkout с `persist-credentials: false`. Для загрузки истории report получает `actions: read` и временный `github.token`. Pages deployment получает `pages: write` и `id-token: write`. Gradle cache ускоряет получение зависимостей в Build, Full CI и отдельных тестовых workflows. Для доступа к публичной Wikipedia учётные данные пользователя не требуются.
 
-## 9. Показатели и статус проверок
+## 9. Результаты проверок
 
-README использует штатные динамические badges GitHub Actions для всех пяти workflows. Числовые показатели полной регрессии формируются `prepare-results.py` в Job Summary и отчёте Allure. PMD, CPD и OSV формируют отчётные файлы в `build-quality`; OSV выводит результаты также в Job Summary.
-
-В текущих workflows нет генератора отдельных числовых SVG-бейджей и публикации таких бейджей. Отдельные динамические показатели количества успешных тестов, дефектов PMD/CPD и уязвимостей остаются запланированным дополнением к README после реализации их автоматической публикации. Для контроля качества следует использовать отчёты соответствующего запуска.
+Статусы выполнения workflows автоматически отображаются в README с помощью бейджей GitHub Actions. Подробные результаты тестирования доступны в [Allure](https://vkuryndin.github.io/WikipediaUITesting/) и Job Summary соответствующего запуска. Отчёты статического анализа кода (PMD и CPD) и проверки безопасности зависимостей (OSV) сохраняются в артефакте `build-quality`; результаты OSV также выводятся в Job Summary.
 
 [Вернуться к README](../README.md) · [Настройка окружения](SETUP.md) · [Описание тестов](TESTING.md)
