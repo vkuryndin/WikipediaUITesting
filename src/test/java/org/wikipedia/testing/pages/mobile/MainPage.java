@@ -20,7 +20,9 @@ public final class MainPage extends BaseMobilePage {
 
     public void returnToMain() {
         // Use the explicit Home action on a restored article; Back is a fallback.
-        if (displayed(NAV)) return;
+        if (displayed(NAV)) {
+            return;
+        }
         ArticlePage article = new ArticlePage(driver);
         if (article.canGoHome()) {
             article.goHome();
@@ -45,7 +47,9 @@ public final class MainPage extends BaseMobilePage {
     private void selectTab(String name) {
         visible(NAV);
         By selected = By.xpath(within("main_nav_bar") + "//*[@selected='true'][.//*[@text=" + literal(name) + "]]");
-        if (!displayed(selected)) click(clickableText(within("main_nav_bar"), name));
+        if (!displayed(selected)) {
+            click(clickableText(within("main_nav_bar"), name));
+        }
     }
 
     public SearchPage openSearch() {
@@ -64,9 +68,13 @@ public final class MainPage extends BaseMobilePage {
     public void openSaved() {
         selectTab("Saved");
         visible(id("menu_filter_reading_lists_articles"));
-        if (displayed(SYNC_DISMISS)) click(SYNC_DISMISS);
+        if (displayed(SYNC_DISMISS)) {
+            click(SYNC_DISMISS);
+        }
         click(ALL_ARTICLES);
-        if (displayed(SYNC_DISMISS)) click(SYNC_DISMISS);
+        if (displayed(SYNC_DISMISS)) {
+            click(SYNC_DISMISS);
+        }
     }
 
     public boolean hasSavedArticle(String title) {

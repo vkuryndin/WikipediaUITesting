@@ -96,8 +96,8 @@ public final class TestConfig {
     public static boolean getBoolean(String key) {
         String value = get(key);
 
-        if (!value.equalsIgnoreCase("true")
-                && !value.equalsIgnoreCase("false")) {
+        if (!"true".equalsIgnoreCase(value)
+                && !"false".equalsIgnoreCase(value)) {
             throw new IllegalArgumentException(
                     "Invalid boolean property: " + key);
         }

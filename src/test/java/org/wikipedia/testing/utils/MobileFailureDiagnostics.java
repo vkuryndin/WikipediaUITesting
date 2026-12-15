@@ -24,7 +24,9 @@ public final class MobileFailureDiagnostics {
         }
         AllureAttachments.saveFile(directory.resolve("page.xml"), "text/plain", path -> {
             String pageSource = driver.getPageSource();
-            if (pageSource == null) throw new IllegalStateException("Android page source is unavailable");
+            if (pageSource == null) {
+                throw new IllegalStateException("Android page source is unavailable");
+            }
             Files.writeString(path, pageSource);
         });
         AllureAttachments.saveFile(directory.resolve("screenshot.png"), "image/png",

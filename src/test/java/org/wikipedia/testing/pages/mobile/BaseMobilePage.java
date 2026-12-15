@@ -27,8 +27,12 @@ public abstract class BaseMobilePage {
     }
 
     protected static String literal(String value) {
-        if (!value.contains("'")) return "'" + value + "'";
-        if (!value.contains("\"")) return "\"" + value + "\"";
+        if (!value.contains("'")) {
+            return "'" + value + "'";
+        }
+        if (!value.contains("\"")) {
+            return "\"" + value + "\"";
+        }
         throw new IllegalArgumentException("Unsupported XPath literal: " + value);
     }
 
@@ -77,6 +81,8 @@ public abstract class BaseMobilePage {
     }
 
     protected void hideKeyboard() {
-        if (driver.isKeyboardShown()) driver.hideKeyboard();
+        if (driver.isKeyboardShown()) {
+            driver.hideKeyboard();
+        }
     }
 }

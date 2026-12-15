@@ -43,22 +43,22 @@ public final class MobileEnvironmentValidator {
             if (Runtime.version().feature() < 17) {
                 throw failure("Java 17 or newer is required.");
             }
-            info("Java: " + System.getProperty("java.version"));
-            info("OS: " + System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+            printCheckResult("Java: " + System.getProperty("java.version"));
+            printCheckResult("OS: " + System.getProperty("os.name") + " " + System.getProperty("os.arch"));
             checkAppium();
             reportLocalDriverVersion();
             String adb = resolveAdb();
-            info("ADB executable: " + adb);
-            info("ADB: " + runAdb(adb, "version").replace("\n", " | "));
+            printCheckResult("ADB executable: " + adb);
+            printCheckResult("ADB: " + runAdb(adb, "version").replace("\n", " | "));
             checkDevice(adb, udid);
             String android = deviceCommand(adb, udid, "getprop", "ro.build.version.release");
             String api = deviceCommand(adb, udid, "getprop", "ro.build.version.sdk");
             if (android.isBlank() || !api.matches("[1-9][0-9]*")) {
                 throw failure("Cannot determine Android version/API for " + udid + ".");
             }
-            info("Android: " + android + " (API " + api + ")");
-            info("Model: " + deviceCommand(adb, udid, "getprop", "ro.product.model"));
-            info("ABI: " + deviceCommand(adb, udid, "getprop", "ro.product.cpu.abi"));
+            printCheckResult("Android: " + android + " (API " + api + ")");
+            printCheckResult("Model: " + deviceCommand(adb, udid, "getprop", "ro.product.model"));
+            printCheckResult("ABI: " + deviceCommand(adb, udid, "getprop", "ro.product.cpu.abi"));
             checkPackage(adb, udid, appPackage);
             System.out.println("[PASS] Mobile environment is ready.\n");
         } catch (RuntimeException e) {
@@ -100,7 +100,7 @@ public final class MobileEnvironmentValidator {
             throw failure("Appium reports ready=false: " + value.get("message"));
         }
         Object version = value.get("build") instanceof Map<?, ?> build ? build.get("version") : null;
-        info("Appium Server: " + base + " (version " + (version == null ? "not reported" : version) + ", ready=true)");
+        printCheckResult("Appium Server: " + base + " (version " + (version == null ? "not reported" : version) + ", ready=true)");
     }
 
     // This is the locally installed package version, not a guarantee about the running server.
@@ -112,7 +112,7 @@ public final class MobileEnvironmentValidator {
         try {
             Object manifestData = new Json().toType(Files.readString(manifest), Object.class);
             if (manifestData instanceof Map<?, ?> metadata && metadata.get("version") != null) {
-                info("UiAutomator2 driver (local package): " + metadata.get("version"));
+                printCheckResult("UiAutomator2 driver (local package): " + metadata.get("version"));
                 return;
             }
         } catch (IOException | RuntimeException ignored) {
@@ -159,7 +159,7 @@ public final class MobileEnvironmentValidator {
         if (!"device".equals(state)) {
             throw failure("Android device " + udid + " is " + state + ". Resolve the ADB connection before testing.");
         }
-        info("Device: " + udid + " (ADB state: device)");
+        printCheckResult("Device: " + udid + " (ADB state: device)");
         if (!"1".equals(deviceCommand(adb, udid, "getprop", "sys.boot_completed"))) {
             throw failure("Android device " + udid + " has not completed booting. Wait for the Android home screen before running tests.");
         }
@@ -173,7 +173,7 @@ public final class MobileEnvironmentValidator {
         String details = deviceCommand(adb, udid, "dumpsys", "package", appPackage);
         String versionName = extract(details, "(?m)^\\s*versionName=(\\S+)");
         String versionCode = extract(details, "(?m)^\\s*versionCode=(\\d+)");
-        info("Wikipedia: " + appPackage + " (versionName=" + versionName + ", versionCode=" + versionCode + ")");
+        printCheckResult("Wikipedia: " + appPackage + " (versionName=" + versionName + ", versionCode=" + versionCode + ")");
     }
 
     private static String extract(String text, String regex) {
@@ -231,7 +231,7 @@ public final class MobileEnvironmentValidator {
         }
     }
 
-    private static void info(String message) {
+    private static void printCheckResult(String message) {
         System.out.println("[OK] " + message);
     }
 

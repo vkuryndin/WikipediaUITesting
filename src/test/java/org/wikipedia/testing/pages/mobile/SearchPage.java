@@ -17,9 +17,13 @@ public final class SearchPage extends BaseMobilePage {
     public void search(String query) {
         WebElement input = visible(INPUT);
         // The Search Wikipedia field is initially focused and shows its hint.
-        if (!Boolean.parseBoolean(input.getAttribute("focused"))) input.click();
+        if (!Boolean.parseBoolean(input.getAttribute("focused"))) {
+            input.click();
+        }
         String value = input.getText();
-        if (!value.isEmpty() && !value.equals(input.getAttribute("hint"))) input.clear();
+        if (!value.isEmpty() && !value.equals(input.getAttribute("hint"))) {
+            input.clear();
+        }
         input.sendKeys(query);
         hideKeyboard();
     }
