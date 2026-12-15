@@ -1,6 +1,7 @@
 package org.wikipedia.testing.pages.web;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -11,6 +12,9 @@ public class HomePage extends BaseWebPage {
 
     private static final By SEARCH_INPUT = By.id("searchInput");
     private static final By SEARCH_BUTTON = By.cssSelector("button[type='submit']");
+    private static final By DONATION_BANNER = By.cssSelector("body.overlay-banner-open .overlay-banner-main");
+    private static final By DONATION_MINIMIZE = By.cssSelector(".overlay-banner-main button[aria-label='minimize']");
+    private static final By DONATION_CLOSE = By.cssSelector(".overlay-banner-close[aria-label='close']");
     private static final By LANGUAGE_SELECTOR = By.id("js-lang-list-button");
     private static final By SUGGESTIONS_DROPDOWN = By.className("suggestions-dropdown");
     private static final By SUGGESTION_TITLES =
@@ -38,7 +42,25 @@ public class HomePage extends BaseWebPage {
 
     public void search(String query) {
         enterSearchQuery(query);
-        click(SEARCH_BUTTON);
+        clickSearchControl(SEARCH_BUTTON);
+    }
+
+    private void clickSearchControl(By locator) {
+        try {
+            click(locator);
+        } catch (ElementClickInterceptedException error) {
+            if (driver.findElements(DONATION_MINIMIZE).stream().anyMatch(WebElement::isDisplayed)) {
+                click(DONATION_MINIMIZE);
+                waitInvisible(DONATION_BANNER);
+            } else if (!driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
+                throw error;
+            }
+            if (driver.findElements(DONATION_CLOSE).stream().anyMatch(WebElement::isDisplayed)) {
+                click(DONATION_CLOSE);
+                waitInvisible(DONATION_CLOSE);
+            }
+            click(locator);
+        }
     }
 
     public void enterSearchQuery(String query) {
@@ -62,7 +84,7 @@ public class HomePage extends BaseWebPage {
     }
 
     public void selectSuggestion(String articleTitle) {
-        click(suggestion(articleTitle));
+        clickSearchControl(suggestion(articleTitle));
     }
 
     public void searchUsingEnter(String query) {

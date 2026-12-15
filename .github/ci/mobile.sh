@@ -10,6 +10,7 @@ APP=org.wikipedia
 # Capture diagnostics before the emulator runner shuts the device down.
 appium_pid=''
 cleanup() {
+  timeout 15s "$ADB" -s "$DEVICE" exec-out screencap -p > build/ci-diagnostics/final-screen.png 2>/dev/null || true
   timeout 30s "$ADB" -s "$DEVICE" logcat -d > build/ci-diagnostics/logcat.txt 2>&1 || true
   if [[ -n "$appium_pid" ]]; then
     kill "$appium_pid" 2>/dev/null || true
@@ -56,7 +57,9 @@ while time.monotonic() < end:
         command('shell', 'uiautomator', 'dump', remote)
         xml = command('shell', 'cat', remote)
         local.write_text(xml)
-        nodes = list(ET.fromstring(xml).iter('node'))
+        tree = ET.fromstring(xml)
+        nodes = list(tree.iter('node'))
+        parents = {child: parent for parent in tree.iter() for child in parent}
     except (subprocess.SubprocessError, ET.ParseError) as error:
         print(f'Waiting for onboarding UI: {error}', flush=True)
         time.sleep(2)
@@ -66,7 +69,7 @@ while time.monotonic() < end:
         print('Wikipedia main navigation is ready.', flush=True)
         break
     # Keep the default English language and skip optional account/feature offers.
-    choices = ('skip', 'not now', 'no thanks', 'get started', 'continue', 'next', 'done')
+    choices = ('skip', 'not now', 'no thanks', 'get started', 'continue', 'next', 'forward', 'done')
     for choice in choices:
         node = next((node for node in app_nodes
                      if (node.get('text', '').strip().lower() == choice
@@ -75,7 +78,11 @@ while time.monotonic() < end:
                      and re.fullmatch(r'\[\d+,\d+\]\[\d+,\d+\]', node.get('bounds', ''))), None)
         if node is not None:
             print(f'Onboarding: {choice}', flush=True)
-            tap(node)
+            # Compose may expose the label on a child of the clickable control.
+            target = node
+            while target.get('clickable') != 'true' and target in parents:
+                target = parents[target]
+            tap(target if target.get('clickable') == 'true' else node)
             break
     time.sleep(2)
 else:

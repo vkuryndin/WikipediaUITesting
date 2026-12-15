@@ -17,22 +17,26 @@ concurrency:
 jobs:
   web:
     name: Web / ${{ matrix.environment }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
           - environment: chrome
+            runner: ubuntu-24.04
             browser: chrome
             emulation: 'false'
           - environment: firefox
+            runner: ubuntu-24.04
             browser: firefox
             emulation: 'false'
           - environment: edge
+            runner: windows-2025
             browser: edge
             emulation: 'false'
           - environment: chrome-mobile
+            runner: ubuntu-24.04
             browser: chrome
             emulation: 'true'
     steps:
@@ -45,6 +49,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - name: Run web tests
+        if: ${{ matrix.environment != 'edge' }}
         env:
           BROWSER: ${{ matrix.browser }}
           EMULATION: ${{ matrix.emulation }}
@@ -53,10 +58,25 @@ jobs:
           case "$BROWSER" in
             chrome) google-chrome --version ;;
             firefox) firefox --version ;;
-            edge) microsoft-edge --version ;;
           esac | tee build/ci-diagnostics/browser.txt
+          forks=2
+          if [[ "$EMULATION" == true ]]; then forks=1; fi
           bash gradlew --no-daemon test -Dweb.headless=true \
-            "-Dweb.browser=$BROWSER" "-Dweb.mobile.emulation=$EMULATION" -PwebForks=2
+            "-Dweb.browser=$BROWSER" "-Dweb.mobile.emulation=$EMULATION" "-PwebForks=$forks"
+      - name: Run Edge tests on Windows
+        if: ${{ matrix.environment == 'edge' }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/ci-diagnostics | Out-Null
+          $browser = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          if (-not (Test-Path $browser)) {
+            $browser = Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'
+          }
+          (Get-Item $browser).VersionInfo.ProductVersion | Tee-Object -FilePath build/ci-diagnostics/browser.txt
+          & (Join-Path $env:EDGEWEBDRIVER 'msedgedriver.exe') --version | Tee-Object -FilePath build/ci-diagnostics/driver.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\gradlew.bat --no-daemon test '-Dweb.browser=edge' '-Dweb.headless=true' '-Dweb.mobile.emulation=false' '-PwebForks=1'
+          exit $LASTEXITCODE
       - name: Record job result
         if: ${{ always() }}
         env:
@@ -111,6 +131,11 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 \
             'https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50624-r-2026-12-11.apk' \
             -o "$RUNNER_TEMP/wikipedia.apk"
+      - name: Record Android SDK inventory
+        run: |
+          mkdir -p build/ci-diagnostics
+          sdkmanager --list --channel=0 > build/ci-diagnostics/sdk-packages.txt 2>&1 || true
+          grep -F "system-images;android-${{ matrix.api }};" build/ci-diagnostics/sdk-packages.txt || true
       - name: Run Android tests
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
