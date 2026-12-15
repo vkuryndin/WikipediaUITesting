@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODE="${DIAGNOSTIC_MODE:-boot}"
-case "$MODE" in
-  boot|mobile-tests) ;;
-  *) echo "Unsupported diagnostic mode: $MODE" >&2; exit 2 ;;
-esac
-
 LOG="$PWD/build/ci-diagnostics"
 mkdir -p "$LOG"
 STAGE=initialization
@@ -72,8 +66,8 @@ cleanup() {
   fi
   printf '%s | stage=%s | exit=%s\n' "$result" "$STAGE" "$rc" | tee "$LOG/diagnostic-status.txt"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-    printf '### Android API %s\n\n- Mode: `%s`\n- Result: **%s**\n- Last stage: `%s`\n- Exit code: `%s`\n' \
-      "$EXPECTED_API" "$MODE" "$result" "$STAGE" "$rc" >> "$GITHUB_STEP_SUMMARY"
+    printf '### Android API %s\n\n- Result: **%s**\n- Last stage: `%s`\n- Exit code: `%s`\n' \
+      "$EXPECTED_API" "$result" "$STAGE" "$rc" >> "$GITHUB_STEP_SUMMARY"
   fi
   exit "$rc"
 }
@@ -189,10 +183,8 @@ for key in window_animation_scale transition_animation_scale animator_duration_s
   timeout 10s "$ADB" -s "$DEVICE" shell settings put global "$key" 0
 done
 
-if [[ "$MODE" == mobile-tests ]]; then
-  stage 'Install Appium and download Wikipedia APK'
-  bash .github/ci/android-setup.sh install 2>&1 | tee "$LOG/appium-install.log"
-  stage 'Run existing mobile tests'
-  bash .github/ci/mobile.sh 2>&1 | tee "$LOG/mobile-tests.log"
-fi
+stage 'Install Appium and download Wikipedia APK'
+bash .github/ci/android-setup.sh install 2>&1 | tee "$LOG/appium-install.log"
+stage 'Run existing mobile tests'
+bash .github/ci/mobile.sh 2>&1 | tee "$LOG/mobile-tests.log"
 stage 'Completed'

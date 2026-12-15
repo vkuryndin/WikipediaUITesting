@@ -2,15 +2,6 @@ name: Android Diagnostics
 
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        description: Diagnostic scope
-        type: choice
-        options:
-          - boot
-          - mobile-tests
-        default: boot
-        required: true
 
 permissions:
   contents: read
@@ -21,9 +12,9 @@ concurrency:
 
 jobs:
   android-37:
-    name: Android 17 / ${{ inputs.mode }}
+    name: Android 17
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
@@ -33,19 +24,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-        if: ${{ inputs.mode == 'mobile-tests' }}
-      - name: Prepare Gradle dependencies
-        if: ${{ inputs.mode == 'mobile-tests' }}
-        shell: bash
-        run: bash .github/ci/gradle-dependencies.sh
       - uses: actions/setup-node@v6
-        if: ${{ inputs.mode == 'mobile-tests' }}
         with:
           node-version: '24'
       - name: Diagnose Android 17
         env:
           SDK_API: '37.0'
-          DIAGNOSTIC_MODE: ${{ inputs.mode }}
         run: bash .github/ci/android-diagnostics.sh
       - name: Upload Android diagnostics
         if: ${{ always() }}

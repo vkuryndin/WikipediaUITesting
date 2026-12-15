@@ -3,18 +3,10 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult
 gradle.projectsEvaluated {
     def project = gradle.rootProject
-    def resolveClasspath = project.tasks.register('ciResolveTestClasspath') {
-        doLast {
-            ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath'].each { name ->
-                def files = project.configurations.getByName(name).resolve()
-                logger.lifecycle("Resolved ${name}: ${files.size()} files")
-            }
-        }
-    }
     project.tasks.register('ciResolvedDependencies') {
-        dependsOn(resolveClasspath)
         doLast {
             def configs = ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath']
+            configs.each { project.configurations.getByName(it).resolve() }
             def modules = configs.collectMany { name ->
                 def graph = project.configurations.getByName(name).incoming.resolutionResult
                 def unresolved = graph.allDependencies.findAll { it instanceof UnresolvedDependencyResult }

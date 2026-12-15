@@ -4,7 +4,7 @@ set -eo pipefail
 case "${1:-}" in
   compile)
     mkdir -p build/ci-quality
-    bash .github/ci/gradle-dependencies.sh build
+    bash gradlew --no-daemon --init-script .github/ci/dependencies.init.gradle compileTestJava ciResolvedDependencies
     ;;
   install-pmd)
     curl --fail --silent --show-error --location --retry 3 \

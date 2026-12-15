@@ -20,7 +20,7 @@ jobs:
   build:
     name: Compile and analyze
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       PMD_VERSION: '7.30.0'
     steps:
