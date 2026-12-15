@@ -192,6 +192,7 @@ jobs:
       actions: read
     outputs:
       ready: ${{ steps.ready.outputs.ready }}
+      complete: ${{ steps.results.outputs.complete }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -237,9 +238,21 @@ jobs:
       - name: Mark report ready
         id: ready
         run: bash .github/ci/report.sh ready
+
+  regression-status:
+    name: Regression status
+    needs: report
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Verify matrix completeness
-        if: ${{ steps.results.outputs.complete != 'true' }}
+        if: ${{ needs.report.outputs.complete != 'true' }}
         run: bash .github/ci/report.sh verify
+
   pages:
     name: Publish Allure to GitHub Pages
     needs: report
