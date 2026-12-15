@@ -1,0 +1,56 @@
+name: Android Diagnostics
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Diagnostic scope
+        type: choice
+        options:
+          - boot
+          - mobile-tests
+        default: boot
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikipedia-full-regression
+  cancel-in-progress: false
+
+jobs:
+  android-37:
+    name: Android 17 / ${{ inputs.mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        if: ${{ inputs.mode == 'mobile-tests' }}
+      - uses: actions/setup-node@v6
+        if: ${{ inputs.mode == 'mobile-tests' }}
+        with:
+          node-version: '24'
+      - name: Diagnose Android 17
+        env:
+          DIAGNOSTIC_MODE: ${{ inputs.mode }}
+        run: bash .github/ci/android-diagnostics.sh
+      - name: Upload Android diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-37-diagnostics
+          path: |
+            build/ci-diagnostics/
+            build/test-results/mobileTest/
+            build/reports/tests/mobileTest/
+            build/allure-results/
+          if-no-files-found: error
+          retention-days: 14

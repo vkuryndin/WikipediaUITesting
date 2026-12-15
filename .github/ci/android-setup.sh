@@ -28,6 +28,17 @@ case "${1:-}" in
       echo 'Android SDK command-line tools not found' | tee build/ci-diagnostics/sdk-packages.txt
       exit 1
     fi
+    if [[ "$SDK_API" == '37.0' ]]; then
+      echo 'Android SDK Command-line Tools before update:'
+      "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --version
+      # The emulator action uses cmdline-tools/latest/bin to create the AVD.
+      (set +o pipefail; yes | "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --install 'cmdline-tools;latest' --channel=0)
+      SDK_MANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+      test -x "$SDK_MANAGER"
+      test -x "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
+      echo 'Android SDK Command-line Tools after update:'
+      "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --version
+    fi
     echo "$(dirname "$SDK_MANAGER")" >> "$GITHUB_PATH"
     "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --list --channel=0 2>&1 | tee build/ci-diagnostics/sdk-packages.txt
     for package in "platforms;android-$SDK_API" "system-images;android-$SDK_API;google_apis_playstore;x86_64"; do

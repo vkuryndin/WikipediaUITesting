@@ -91,8 +91,10 @@ jobs:
         include:
           - api: 36
             sdk: '36'
+            emulator_options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           - api: 37
             sdk: '37.0'
+            emulator_options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim -verbose
     steps:
       - uses: actions/checkout@v6
         with:
@@ -123,7 +125,7 @@ jobs:
           cores: 2
           force-avd-creation: true
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: ${{ matrix.emulator_options }}
           emulator-boot-timeout: 600
           script: bash .github/ci/mobile.sh
       - name: Record job result
