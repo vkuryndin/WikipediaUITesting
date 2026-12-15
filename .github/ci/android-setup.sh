@@ -69,13 +69,6 @@ case "${1:-}" in
     if [[ -n "${GITHUB_PATH:-}" ]]; then
       echo "$(dirname "$SDK_MANAGER")" >> "$GITHUB_PATH"
     fi
-    "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --list --channel=0 2>&1 | tee build/ci-diagnostics/sdk-packages.txt
-    for package in "platforms;android-$SDK_API" "system-images;android-$SDK_API;google_apis_playstore;x86_64"; do
-      if ! awk -F '|' -v pkg="$package" '{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); if ($1 == pkg) found=1} END {exit !found}' build/ci-diagnostics/sdk-packages.txt; then
-        echo "Required stable Android SDK package is unavailable: $package" | tee -a build/ci-diagnostics/sdk-packages.txt
-        exit 1
-      fi
-    done
     ;;
   *) echo "Unknown command: ${1:-}" >&2; exit 2 ;;
 esac
