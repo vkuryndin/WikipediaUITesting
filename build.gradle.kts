@@ -70,6 +70,12 @@ tasks.withType<Test>().configureEach {
 
 // Run only web tests in the default test task.
 tasks.named<Test>("test") {
+    maxParallelForks = providers.gradleProperty("webForks").map { value ->
+        val forks = value.toIntOrNull()
+            ?: throw GradleException("webForks must be an integer between 1 and 3")
+        require(forks in 1..3) { "webForks must be between 1 and 3" }
+        forks
+    }.getOrElse(1)
     exclude("**/tests/mobile/**")
     exclude("**/tests/api/**")
     outputs.upToDateWhen { false }

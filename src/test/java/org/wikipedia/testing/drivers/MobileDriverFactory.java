@@ -24,6 +24,8 @@ public final class MobileDriverFactory {
                 TestConfig.getPositiveInt("mobile.new.command.timeout.seconds")));
         // Preserve onboarding and language preferences on the dedicated test device.
         options.setNoReset(true);
+        options.setCapability("appium:settings[waitForIdleTimeout]",
+                TestConfig.getPositiveInt("mobile.wait.for.idle.timeout.ms"));
         options.setCapability("appium:forceAppLaunch", true);
         options.setCapability("appium:shouldTerminateApp", true);
         try {
