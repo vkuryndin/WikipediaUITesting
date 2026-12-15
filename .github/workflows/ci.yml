@@ -91,10 +91,8 @@ jobs:
         include:
           - api: 36
             sdk: '36'
-            emulator_options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           - api: 37
             sdk: '37.0'
-            emulator_options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim -verbose
     steps:
       - uses: actions/checkout@v6
         with:
@@ -107,27 +105,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - name: Enable KVM
-        run: bash .github/ci/android-setup.sh kvm
-      - name: Install Appium and Wikipedia APK
-        run: bash .github/ci/android-setup.sh install
-      - name: Verify Android SDK packages
+      - name: Run Android tests
         env:
           SDK_API: ${{ matrix.sdk }}
-        run: bash .github/ci/android-setup.sh sdk
-      - name: Run Android tests
-        uses: reactivecircus/android-emulator-runner@v2.38.0
-        with:
-          api-level: ${{ matrix.sdk }}
-          target: google_apis_playstore
-          arch: x86_64
-          channel: stable
-          cores: 2
-          force-avd-creation: true
-          disable-animations: true
-          emulator-options: ${{ matrix.emulator_options }}
-          emulator-boot-timeout: 600
-          script: bash .github/ci/mobile.sh
+          DIAGNOSTIC_MODE: mobile-tests
+        run: bash .github/ci/android-diagnostics.sh
       - name: Record job result
         if: ${{ always() }}
         env:
@@ -143,6 +125,7 @@ jobs:
             build/reports/tests/
             build/test-results/
             build/ci-diagnostics/
+            build/ui-diagnostics/android/
           if-no-files-found: error
           retention-days: 14
           overwrite: true

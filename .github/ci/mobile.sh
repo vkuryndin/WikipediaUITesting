@@ -4,13 +4,13 @@ set -euo pipefail
 mkdir -p build/ci-diagnostics
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is missing}}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-DEVICE=emulator-5554
+DEVICE="${ANDROID_SERIAL:-emulator-5554}"
 APP=org.wikipedia
 
 # Capture diagnostics before the emulator runner shuts the device down.
 appium_pid=''
 cleanup() {
-  timeout 15s "$ADB" -s "$DEVICE" exec-out screencap -p > build/ci-diagnostics/final-screen.png 2>/dev/null || true
+  timeout 15s "$ADB" -s "$DEVICE" exec-out screencap -p > build/ci-diagnostics/final-screen.png 2>/dev/null || rm -f build/ci-diagnostics/final-screen.png
   timeout 30s "$ADB" -s "$DEVICE" logcat -d > build/ci-diagnostics/logcat.txt 2>&1 || true
   if [[ -n "$appium_pid" ]]; then
     kill "$appium_pid" 2>/dev/null || true
@@ -19,10 +19,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-"$ADB" -s "$DEVICE" shell getprop ro.build.version.sdk
-"$ADB" -s "$DEVICE" shell input keyevent 82
-"$ADB" -s "$DEVICE" install -g "$RUNNER_TEMP/wikipedia.apk"
-"$ADB" -s "$DEVICE" shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1
+timeout 10s "$ADB" -s "$DEVICE" shell getprop ro.build.version.sdk
+timeout 10s "$ADB" -s "$DEVICE" shell input keyevent 82
+timeout 180s "$ADB" -s "$DEVICE" install -g "$RUNNER_TEMP/wikipedia.apk"
+timeout 15s "$ADB" -s "$DEVICE" shell pm path "$APP"
+timeout 30s "$ADB" -s "$DEVICE" shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1
 
 # Complete initial setup on the fresh emulator using the actual UI.
 # No application data files or private preferences are edited.

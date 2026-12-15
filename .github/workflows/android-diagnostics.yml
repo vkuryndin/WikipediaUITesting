@@ -40,6 +40,7 @@ jobs:
           node-version: '24'
       - name: Diagnose Android 17
         env:
+          SDK_API: '37.0'
           DIAGNOSTIC_MODE: ${{ inputs.mode }}
         run: bash .github/ci/android-diagnostics.sh
       - name: Upload Android diagnostics
@@ -49,6 +50,7 @@ jobs:
           name: android-37-diagnostics
           path: |
             build/ci-diagnostics/
+            build/ui-diagnostics/android/
             build/test-results/mobileTest/
             build/reports/tests/mobileTest/
             build/allure-results/
