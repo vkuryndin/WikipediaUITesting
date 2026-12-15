@@ -90,6 +90,11 @@ public abstract class BaseWebPage {
         return !driver.findElements(MINERVA_SKIN).isEmpty();
     }
 
+    public static boolean isWikimediaRateLimitPage(WebDriver driver) {
+        return "Wikimedia Error".equals(driver.getTitle())
+                && driver.findElement(By.tagName("body")).getText().contains("429, Too many requests");
+    }
+
     public String getCurrentUrl() {
         return driver.getCurrentUrl();
     }

@@ -59,9 +59,8 @@ public class SearchTest extends BaseWebTest {
     @Test(description = "Verify search suggestions and article navigation", groups = {"regression"})
     public void shouldDisplaySuggestionsAndOpenArticle() {
         HomePage homePage = steps.openHomePage();
-        homePage.enterSearchQuery(PYTHON_QUERY);
-
-        assertTrue(homePage.isSuggestionsDropdownDisplayed(), "Search suggestions dropdown is not displayed");
+        assertTrue(homePage.enterSearchQueryAndWaitForSuggestions(PYTHON_QUERY),
+                "Search suggestions dropdown is not displayed");
 
         assertTrue(
                 homePage.hasSuggestion(PYTHON_TITLE),
@@ -95,9 +94,8 @@ public class SearchTest extends BaseWebTest {
 
         String initialUrl = driver.getCurrentUrl();
 
-        homePage.enterSearchQuery(PYTHON_QUERY);
-
-        assertTrue(homePage.isSuggestionsDropdownDisplayed(), "Search suggestions are not displayed");
+        assertTrue(homePage.enterSearchQueryAndWaitForSuggestions(PYTHON_QUERY),
+                "Search suggestions are not displayed");
 
         assertTrue(homePage.hasSuggestion(PYTHON_TITLE), "Expected suggestion is missing");
 

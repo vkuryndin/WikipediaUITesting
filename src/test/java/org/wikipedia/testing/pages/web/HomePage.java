@@ -1,7 +1,9 @@
 package org.wikipedia.testing.pages.web;
 
+import io.qameta.allure.Allure;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.wikipedia.testing.config.TestConfig;
@@ -46,8 +48,21 @@ public class HomePage extends BaseWebPage {
         input.sendKeys(query);
     }
 
-    public boolean isSuggestionsDropdownDisplayed() {
-        return awaitVisible(SUGGESTIONS_DROPDOWN);
+    public boolean enterSearchQueryAndWaitForSuggestions(String query) {
+        enterSearchQuery(query);
+        try {
+            return awaitVisible(SUGGESTIONS_DROPDOWN);
+        } catch (TimeoutException e) {
+            if (isWikimediaRateLimitPage(driver)) {
+                throw e;
+            }
+            Allure.attachment("Search suggestions: first attempt timed out", e.getMessage());
+            return Allure.step("Retry search suggestions after page refresh: " + query, () -> {
+                driver.navigate().refresh();
+                enterSearchQuery(query);
+                return awaitVisible(SUGGESTIONS_DROPDOWN);
+            });
+        }
     }
 
     private static By suggestion(String articleTitle) {
