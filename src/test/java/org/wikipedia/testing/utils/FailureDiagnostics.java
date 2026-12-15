@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class FailureDiagnostics {
@@ -29,12 +30,14 @@ public final class FailureDiagnostics {
                     result.getMethod().getMethodName() + "-");
 
             saveFile(directory.resolve("page.html"),
-                    path -> Files.writeString(path, driver.getPageSource()));
+                    path -> Files.writeString(path, Objects.requireNonNull(
+                            driver.getPageSource(), "Page source is unavailable")));
             saveFile(directory.resolve("screenshot.png"),
                     path -> Files.write(path, ((TakesScreenshot) driver)
                             .getScreenshotAs(OutputType.BYTES)));
             saveFile(directory.resolve("url.txt"),
-                    path -> Files.writeString(path, driver.getCurrentUrl()));
+                    path -> Files.writeString(path, Objects.requireNonNull(
+                            driver.getCurrentUrl(), "Current URL is unavailable")));
         } catch (IOException | RuntimeException e) {
             System.err.println("Failed to create diagnostics directory: " + e.getMessage());
         }

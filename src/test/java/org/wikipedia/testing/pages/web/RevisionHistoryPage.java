@@ -8,10 +8,6 @@ public final class RevisionHistoryPage extends BaseWebPage {
 
     private static final By REVISION_ENTRIES = By.cssSelector("ul.mw-contributions-list li");
 
-    public RevisionHistoryPage(WebDriver driver) {
-        super(driver);
-    }
-
     RevisionHistoryPage(WebDriver driver, WebDriverWait wait) {
         super(driver, wait);
     }

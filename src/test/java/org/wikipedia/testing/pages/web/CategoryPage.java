@@ -8,10 +8,6 @@ public final class CategoryPage extends BaseWebPage {
 
     private static final By CATEGORY_ARTICLES = By.cssSelector("#mw-pages .mw-category-group a");
 
-    public CategoryPage(WebDriver driver) {
-        super(driver);
-    }
-
     CategoryPage(WebDriver driver, WebDriverWait wait) {
         super(driver, wait);
     }

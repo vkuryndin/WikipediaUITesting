@@ -32,6 +32,9 @@ public final class MediaViewer extends BaseWebPage {
     public void close() {
         click(CLOSE_BUTTON);
         waitInvisible(VIEWER);
-        wait.until(d -> !d.getCurrentUrl().contains("#/media/"));
+        wait.until(d -> {
+            String currentUrl = d.getCurrentUrl();
+            return currentUrl != null && !currentUrl.contains("#/media/");
+        });
     }
 }
