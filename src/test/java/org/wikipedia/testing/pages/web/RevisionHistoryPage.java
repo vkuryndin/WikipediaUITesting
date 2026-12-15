@@ -12,7 +12,7 @@ public final class RevisionHistoryPage extends BaseWebPage {
         super(driver, wait);
     }
 
-    public int getRevisionCount() {
-        return waitAllVisible(REVISION_ENTRIES).size();
+    public boolean hasRevisions() {
+        return awaitVisible(REVISION_ENTRIES);
     }
 }

@@ -34,10 +34,6 @@ public class ArticlePage extends BaseWebPage {
         return getText(ARTICLE_HEADING);
     }
 
-    public boolean isHeadingDisplayed() {
-        return waitVisible(ARTICLE_HEADING).isDisplayed();
-    }
-
     public void clickArticleLink(String articleUrl) {
         click(By.cssSelector("p a[href='" + articleUrl + "']"));
     }
@@ -62,8 +58,8 @@ public class ArticlePage extends BaseWebPage {
         return sections.getHeading(sectionId);
     }
 
-    public void navigateToReference(String referenceId) {
-        references.navigateTo(referenceId);
+    public String navigateToReference(String referencePrefix) {
+        return references.navigateTo(referencePrefix);
     }
 
     public String getReferenceText(String referenceId) {
@@ -75,12 +71,12 @@ public class ArticlePage extends BaseWebPage {
         waitForUrl(TestConfig.getHttpOrigin("web.article.base.url") + tabUrl);
     }
 
-    public int getRevisionCount() {
-        return revisionHistory.getRevisionCount();
+    public boolean hasRevisions() {
+        return revisionHistory.hasRevisions();
     }
 
-    public int getCategoryArticleCount() {
-        return categoryPage.getCategoryArticleCount();
+    public boolean hasCategoryArticles() {
+        return categoryPage.hasCategoryArticles();
     }
 
     public void openMedia(String fileName) {

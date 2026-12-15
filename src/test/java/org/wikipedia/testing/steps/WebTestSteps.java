@@ -4,6 +4,7 @@ import io.qameta.allure.Allure;
 import org.openqa.selenium.WebDriver;
 import org.wikipedia.testing.pages.web.ArticlePage;
 import org.wikipedia.testing.pages.web.HomePage;
+import org.wikipedia.testing.config.TestConfig;
 
 public final class WebTestSteps {
 
@@ -18,6 +19,13 @@ public final class WebTestSteps {
             HomePage homePage = new HomePage(driver);
             homePage.open();
             return homePage;
+        });
+    }
+
+    public ArticlePage openArticleByPath(String path) {
+        return Allure.step("Open article by URL: " + path, () -> {
+            driver.get(TestConfig.getHttpOrigin("web.article.base.url") + path);
+            return new ArticlePage(driver);
         });
     }
 

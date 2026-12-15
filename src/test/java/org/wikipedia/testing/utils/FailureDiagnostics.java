@@ -29,13 +29,13 @@ public final class FailureDiagnostics {
             Path directory = Files.createTempDirectory(runDirectory,
                     result.getMethod().getMethodName() + "-");
 
-            saveFile(directory.resolve("page.html"),
+            AllureAttachments.saveFile(directory.resolve("page.html"), "text/plain",
                     path -> Files.writeString(path, Objects.requireNonNull(
                             driver.getPageSource(), "Page source is unavailable")));
-            saveFile(directory.resolve("screenshot.png"),
+            AllureAttachments.saveFile(directory.resolve("screenshot.png"), "image/png",
                     path -> Files.write(path, ((TakesScreenshot) driver)
                             .getScreenshotAs(OutputType.BYTES)));
-            saveFile(directory.resolve("url.txt"),
+            AllureAttachments.saveFile(directory.resolve("url.txt"), "text/plain",
                     path -> Files.writeString(path, Objects.requireNonNull(
                             driver.getCurrentUrl(), "Current URL is unavailable")));
         } catch (IOException | RuntimeException e) {
@@ -43,19 +43,4 @@ public final class FailureDiagnostics {
         }
     }
 
-    private static void saveFile(Path path, FileWriter writer) {
-        try {
-            writer.write(path);
-            String contentType = path.toString().endsWith(".png")
-                    ? "image/png" : "text/plain";
-            AllureAttachments.attachFile(path, contentType);
-        } catch (IOException | RuntimeException e) {
-            System.err.println("Failed to save diagnostics " + path + ": " + e.getMessage());
-        }
-    }
-
-    @FunctionalInterface
-    private interface FileWriter {
-        void write(Path path) throws IOException;
-    }
 }

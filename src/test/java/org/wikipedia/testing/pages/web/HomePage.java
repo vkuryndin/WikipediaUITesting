@@ -6,7 +6,6 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.wikipedia.testing.config.TestConfig;
 
-import java.util.List;
 
 public class HomePage extends BaseWebPage {
 
@@ -23,19 +22,18 @@ public class HomePage extends BaseWebPage {
 
     public void open() {
         driver.get(TestConfig.getHttpUrl("web.base.url"));
-        waitVisible(SEARCH_INPUT);
     }
 
     public boolean isSearchInputDisplayed() {
-        return waitVisible(SEARCH_INPUT).isDisplayed();
+        return awaitVisible(SEARCH_INPUT);
     }
 
     public boolean isSearchButtonDisplayed() {
-        return waitVisible(SEARCH_BUTTON).isDisplayed();
+        return awaitVisible(SEARCH_BUTTON);
     }
 
     public boolean isLanguageSelectorDisplayed() {
-        return waitVisible(LANGUAGE_SELECTOR).isDisplayed();
+        return awaitVisible(LANGUAGE_SELECTOR);
     }
 
     public void search(String query) {
@@ -50,22 +48,21 @@ public class HomePage extends BaseWebPage {
     }
 
     public boolean isSuggestionsDropdownDisplayed() {
-        return waitVisible(SUGGESTIONS_DROPDOWN).isDisplayed();
+        return awaitVisible(SUGGESTIONS_DROPDOWN);
     }
 
-    public List<String> getSuggestionTitles() {
-        return waitAllVisible(SUGGESTION_TITLES).stream()
-                .map(WebElement::getText)
-                .toList();
+    private static By suggestion(String articleTitle) {
+        return By.xpath("//div[@class='suggestions-dropdown']"
+                + "//a[contains(@class,'suggestion-link')]"
+                + "[.//h3[normalize-space(.)='" + articleTitle + "']]");
+    }
+
+    public boolean hasSuggestion(String articleTitle) {
+        return awaitVisible(suggestion(articleTitle));
     }
 
     public void selectSuggestion(String articleTitle) {
-        By suggestion = By.xpath(
-                "//div[@class='suggestions-dropdown']"
-                        + "//a[contains(@class,'suggestion-link')]"
-                        + "[.//h3[normalize-space(.)='" + articleTitle + "']]"
-        );
-        click(suggestion);
+        click(suggestion(articleTitle));
     }
 
     public void searchUsingEnter(String query) {

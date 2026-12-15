@@ -13,11 +13,7 @@ public class SearchResultsPage extends BaseWebPage {
     }
 
     public boolean isSearchResultsDisplayed() {
-        return waitVisible(SEARCH_RESULTS).isDisplayed();
-    }
-
-    public boolean isNoResultsMessageDisplayed() {
-        return waitVisible(NO_RESULTS_MESSAGE).isDisplayed();
+        return awaitVisible(SEARCH_RESULTS);
     }
 
     public String getNoResultsMessage() {

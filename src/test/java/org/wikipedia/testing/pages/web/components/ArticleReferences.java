@@ -15,13 +15,17 @@ public final class ArticleReferences extends BaseWebPage {
         super(driver, wait);
     }
 
-    public void navigateTo(String referenceId) {
-        click(By.cssSelector("a.mw-selflink-fragment[href='#" + referenceId + "']"));
+    public String navigateTo(String referencePrefix) {
+        var link = waitClickable(By.cssSelector("a.mw-selflink-fragment[href^='#" + referencePrefix + "']"));
+        String href = java.util.Objects.requireNonNull(link.getDomAttribute("href"), "Citation href is missing");
+        String referenceId = href.substring(1);
+        link.click();
         if (isMinerva()) {
             waitVisible(REFERENCE_DRAWER);
         } else {
             waitForUrlContaining("#" + referenceId);
         }
+        return referenceId;
     }
 
     public String getReferenceText(String referenceId) {

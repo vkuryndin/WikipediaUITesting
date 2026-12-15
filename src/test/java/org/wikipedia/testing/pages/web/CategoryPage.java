@@ -12,7 +12,7 @@ public final class CategoryPage extends BaseWebPage {
         super(driver, wait);
     }
 
-    public int getCategoryArticleCount() {
-        return waitAllVisible(CATEGORY_ARTICLES).size();
+    public boolean hasCategoryArticles() {
+        return awaitVisible(CATEGORY_ARTICLES);
     }
 }

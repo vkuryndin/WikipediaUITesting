@@ -2,7 +2,7 @@ package org.wikipedia.testing.pages.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
 import org.openqa.selenium.By;
-import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.WebElement;
 
 public final class SearchPage extends BaseMobilePage {
     private static final By INPUT = id("search_src_text");
@@ -12,11 +12,15 @@ public final class SearchPage extends BaseMobilePage {
 
     public SearchPage(AndroidDriver driver) {
         super(driver);
-        visible(INPUT);
     }
 
     public void search(String query) {
-        enter(INPUT, query);
+        WebElement input = visible(INPUT);
+        // The Search Wikipedia field is initially focused and shows its hint.
+        if (!Boolean.parseBoolean(input.getAttribute("focused"))) input.click();
+        String value = input.getText();
+        if (value != null && !value.isEmpty() && !value.equals(input.getAttribute("hint"))) input.clear();
+        input.sendKeys(query);
         hideKeyboard();
     }
 
@@ -25,11 +29,11 @@ public final class SearchPage extends BaseMobilePage {
     }
 
     public boolean hasResult(String title) {
-        return visible(result(title)).isDisplayed();
+        return awaitVisible(result(title));
     }
 
     public boolean hasNoResults() {
-        return visible(NO_RESULTS).isDisplayed();
+        return awaitVisible(NO_RESULTS);
     }
 
     public ArticlePage openResult(String title) {
@@ -39,13 +43,16 @@ public final class SearchPage extends BaseMobilePage {
 
     public void clear() {
         click(CLEAR);
-        invisible(CLEAR);
-        visible(RECENT);
     }
 
     public boolean isCleared(String oldTitle) {
         invisible(result(oldTitle));
-        return wait.until(ExpectedConditions.invisibilityOfElementLocated(CLEAR))
-                && visible(RECENT).isDisplayed();
+        invisible(CLEAR);
+        visible(RECENT);
+        return wait.until(d -> {
+            WebElement input = d.findElement(INPUT);
+            String value = input.getText();
+            return value != null && (value.isEmpty() || value.equals(input.getAttribute("hint")));
+        });
     }
 }

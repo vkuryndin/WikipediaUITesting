@@ -19,15 +19,26 @@ public final class MainPage extends BaseMobilePage {
     }
 
     public void returnToMain() {
-        // An article or a dialog may be restored from the previous session.
+        // Use the explicit Home action on a restored article; Back is a fallback.
+        if (displayed(NAV)) return;
+        ArticlePage article = new ArticlePage(driver);
+        if (article.canGoHome()) {
+            article.goHome();
+            return;
+        }
+        WebDriverWait transition = new WebDriverWait(driver, Duration.ofSeconds(3));
         for (int attempt = 0; attempt < 6; attempt++) {
             try {
-                new WebDriverWait(driver, Duration.ofSeconds(3)).until(d -> displayed(NAV));
+                transition.until(d -> displayed(NAV));
                 return;
             } catch (TimeoutException e) {
                 driver.navigate().back();
             }
         }
+        awaitMain();
+    }
+
+    void awaitMain() {
         visible(NAV);
     }
 
@@ -59,7 +70,12 @@ public final class MainPage extends BaseMobilePage {
     }
 
     public boolean hasSavedArticle(String title) {
-        return visible(By.xpath(within("fragment_container") + "//*[@text=" + literal(title) + "]")).isDisplayed();
+        return awaitVisible(By.xpath(within("fragment_container") + "//*[@text=" + literal(title) + "]"));
+    }
+
+    public ArticlePage openSavedArticle(String title) {
+        click(clickableText(within("fragment_container"), title));
+        return new ArticlePage(driver);
     }
 
     public SettingsPage openSettings() {

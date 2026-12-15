@@ -268,6 +268,7 @@ mobile.platform.name=Android
 mobile.automation.name=UiAutomator2
 mobile.app.package=org.wikipedia
 mobile.timeout.seconds=30
+mobile.wait.for.idle.timeout.ms=10000
 mobile.device.name=Medium_Phone_API_37.0
 mobile.udid=emulator-5554
 mobile.adb.path=auto
@@ -307,7 +308,7 @@ mobile.new.command.timeout.seconds=120
 .\gradlew.bat mobileTest --tests "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldOpenArticle"
 ```
 
-Набор включает 10 сценариев и 11 тестовых запусков с учётом параметризации. Тесты выполняются последовательно; для каждого запуска создаётся отдельная сессия Appium. Состояние приложения сохраняется между сессиями. На тестовом устройстве оставляйте статью Java version history в стандартном списке сохранённых статей либо удалённой из списков.
+Набор включает 10 сценариев и 11 тестовых запусков с учётом параметризации. Тесты выполняются последовательно; для каждого запуска создаётся отдельная сессия Appium. Состояние приложения сохраняется между сессиями. Используется отдельная тестовая статья Java version history. После успешной проверки сохранения тест удаляет её из стандартного списка.
 
 HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибках сохраняются скриншоты и XML интерфейса в `build/ui-diagnostics/android/`.
 
@@ -322,3 +323,36 @@ HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибк�
 Для веб-тестов используется отдельная команда `.\gradlew.bat test --rerun-tasks`.
 
 Веб-тесты проверены в Chrome, Edge, Firefox и мобильной эмуляции Chrome (с пропуском одного сценария категорий). Мобильный набор успешно выполнен два раза на Android 17 (API 37). Проверка Android 16 запланирована в CI.
+
+
+## 13. Полный прогон и отчёт Allure
+
+Установите Allure CLI через npm:
+
+```powershell
+npm install -g allure
+allure --version
+```
+
+Проверенная версия Allure CLI — 3.34.1.
+
+Запуск Web UI, Mobile UI и API одной командой:
+
+```powershell
+.\gradlew.bat test mobileTest apiTest --continue
+```
+
+Ускоренный запуск с двумя процессами для Web UI и Headless:
+
+```powershell
+.\gradlew.bat test mobileTest apiTest --continue "-PwebForks=2" "-Dweb.headless=true" "-Dmobile.wait.for.idle.timeout.ms=2000"
+```
+
+Для запуска группы smoke добавьте `"-PtestGroup=smoke"`. Группа regression включает полный набор. В каждом вызове Gradle результаты предыдущего прогона Allure удаляются один раз перед тестированием. Для общего отчёта запускайте нужные наборы одной командой.
+
+```powershell
+allure generate build/allure-results
+allure open
+```
+
+Скриншоты и исходное представление интерфейса прикрепляются при падении UI-теста. Для API сохраняются запросы и ответы.

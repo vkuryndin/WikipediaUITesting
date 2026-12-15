@@ -13,7 +13,21 @@ public final class AllureAttachments {
     private AllureAttachments() {
     }
 
-    public static void attachFile(Path path, String contentType) {
+    static void saveFile(Path path, String contentType, FileWriter writer) {
+        try {
+            writer.write(path);
+            attachFile(path, contentType);
+        } catch (IOException | RuntimeException e) {
+            System.err.println("Failed to save diagnostics " + path + ": " + e.getMessage());
+        }
+    }
+
+    @FunctionalInterface
+    interface FileWriter {
+        void write(Path path) throws IOException;
+    }
+
+    private static void attachFile(Path path, String contentType) {
         try (InputStream input = Files.newInputStream(path)) {
             Allure.attachment(path.getFileName().toString(), contentType,
                     input, AttachmentOptions.empty());

@@ -39,8 +39,6 @@ public class SearchTest extends BaseWebTest {
 
         ArticlePage articlePage = steps.openArticle(query);
 
-        assertTrue(articlePage.isHeadingDisplayed(), "Article heading is not displayed");
-
         assertEquals(articlePage.getHeading(), expectedHeading, "Unexpected article heading");
 
         assertTrue(articlePage.getCurrentUrl().startsWith(ARTICLE_URL_PREFIX), "Unexpected article URL");
@@ -55,8 +53,6 @@ public class SearchTest extends BaseWebTest {
 
         assertTrue(resultsPage.isSearchResultsDisplayed(), "Search results page is not displayed");
 
-        assertTrue(resultsPage.isNoResultsMessageDisplayed(), "No results message is not displayed");
-
         assertEquals(resultsPage.getNoResultsMessage(), NO_RESULTS_MESSAGE, "Unexpected search results message");
     }
 
@@ -68,8 +64,7 @@ public class SearchTest extends BaseWebTest {
         assertTrue(homePage.isSuggestionsDropdownDisplayed(), "Search suggestions dropdown is not displayed");
 
         assertTrue(
-                homePage.getSuggestionTitles()
-                        .contains(PYTHON_TITLE),
+                homePage.hasSuggestion(PYTHON_TITLE),
                 "Expected article is missing from search suggestions"
         );
 
@@ -104,7 +99,7 @@ public class SearchTest extends BaseWebTest {
 
         assertTrue(homePage.isSuggestionsDropdownDisplayed(), "Search suggestions are not displayed");
 
-        assertTrue(homePage.getSuggestionTitles().contains(PYTHON_TITLE), "Expected suggestion is missing");
+        assertTrue(homePage.hasSuggestion(PYTHON_TITLE), "Expected suggestion is missing");
 
         homePage.clearSearchQuery();
 

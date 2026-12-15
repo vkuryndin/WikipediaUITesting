@@ -22,11 +22,11 @@ public final class MediaViewer extends BaseWebPage {
     }
 
     public boolean isDisplayed() {
-        return waitVisible(VIEWER).isDisplayed();
+        return awaitVisible(VIEWER);
     }
 
     public boolean isImageDisplayed() {
-        return waitVisible(IMAGE).isDisplayed();
+        return awaitVisible(IMAGE);
     }
 
     public void close() {

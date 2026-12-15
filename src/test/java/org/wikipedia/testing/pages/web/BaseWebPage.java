@@ -1,6 +1,7 @@
 package org.wikipedia.testing.pages.web;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -8,7 +9,6 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import org.wikipedia.testing.config.TestConfig;
 
 import java.time.Duration;
-import java.util.List;
 
 public abstract class BaseWebPage {
 
@@ -31,16 +31,22 @@ public abstract class BaseWebPage {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
+    protected boolean awaitVisible(By locator) {
+        return wait.until(d -> {
+            try {
+                return d.findElement(locator).isDisplayed();
+            } catch (StaleElementReferenceException e) {
+                return false;
+            }
+        });
+    }
+
     protected WebElement waitClickable(By locator) {
         return wait.until(ExpectedConditions.elementToBeClickable(locator));
     }
 
     protected WebElement waitPresent(By locator) {
         return wait.until(ExpectedConditions.presenceOfElementLocated(locator));
-    }
-
-    protected List<WebElement> waitAllVisible(By locator) {
-        return wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(locator));
     }
 
     protected void waitInvisible(By locator) {

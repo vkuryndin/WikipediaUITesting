@@ -26,7 +26,12 @@ public final class MobileArticleTest extends BaseMobileTest {
         ArticlePage article = steps.openArticle(JAVA_QUERY, JAVA_TITLE);
         String first = article.findText(FIND_QUERY);
         String next = article.nextMatch(first);
-        assertNotEquals(next, first, "Search did not advance to another match");
+        int[] initial = matchNumbers(first);
+        int[] following = matchNumbers(next);
+        assertTrue(initial[1] > 1, "Expected more than one match");
+        assertTrue(initial[0] >= 1 && initial[0] <= initial[1], "Invalid initial match index");
+        assertEquals(following[1], initial[1], "Match count changed");
+        assertEquals(following[0], initial[0] % initial[1] + 1, "Search did not advance to the next match");
     }
 
     @Test(description = "Save an article and verify it in Saved", groups = {"regression"})
@@ -39,5 +44,14 @@ public final class MobileArticleTest extends BaseMobileTest {
         var main = article.goHome();
         main.openSaved();
         assertTrue(main.hasSavedArticle(SAVE_TITLE), "Article is missing from Saved");
+        // Restore the dedicated test article's unsaved state after the assertion.
+        ArticlePage saved = main.openSavedArticle(SAVE_TITLE);
+        saved.getHeading(SAVE_TITLE);
+        saved.removeFromDefaultSavedList();
+    }
+
+    private static int[] matchNumbers(String value) {
+        String[] parts = value.split("\\s*/\\s*");
+        return new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1])};
     }
 }

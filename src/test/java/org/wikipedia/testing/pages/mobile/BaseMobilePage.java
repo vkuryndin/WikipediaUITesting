@@ -14,7 +14,7 @@ import java.time.Duration;
 public abstract class BaseMobilePage {
     protected final AndroidDriver driver;
     protected final WebDriverWait wait;
-    protected static final String PREFIX = "org.wikipedia:id/";
+    protected static final String PREFIX = TestConfig.get("mobile.app.package") + ":id/";
 
     protected BaseMobilePage(AndroidDriver driver) {
         this.driver = driver;
@@ -37,7 +37,7 @@ public abstract class BaseMobilePage {
     }
 
     protected static By text(String value) {
-        return By.xpath("//*[@text=" + literal(value) + "]");
+        return AppiumBy.androidUIAutomator("new UiSelector().text(\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\")");
     }
 
     protected static By clickableText(String scope, String value) {
@@ -70,6 +70,10 @@ public abstract class BaseMobilePage {
         input.click();
         input.clear();
         input.sendKeys(value);
+    }
+
+    protected boolean awaitVisible(By locator) {
+        return wait.until(d -> d.findElement(locator).isDisplayed());
     }
 
     protected void hideKeyboard() {

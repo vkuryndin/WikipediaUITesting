@@ -22,24 +22,12 @@ public final class MobileFailureDiagnostics {
             System.err.println("Cannot create Android diagnostics: " + e.getMessage());
             return;
         }
-        try {
+        AllureAttachments.saveFile(directory.resolve("page.xml"), "text/plain", path -> {
             String pageSource = driver.getPageSource();
-            if (pageSource != null) {
-                Path page = directory.resolve("page.xml");
-                Files.writeString(page, pageSource);
-                AllureAttachments.attachFile(page, "text/plain");
-            } else {
-                System.err.println("Cannot save Android page source: empty response");
-            }
-        } catch (IOException | RuntimeException e) {
-            System.err.println("Cannot save Android page source: " + e.getMessage());
-        }
-        try {
-            Path screenshot = directory.resolve("screenshot.png");
-            Files.write(screenshot, driver.getScreenshotAs(OutputType.BYTES));
-            AllureAttachments.attachFile(screenshot, "image/png");
-        } catch (IOException | RuntimeException e) {
-            System.err.println("Cannot save Android screenshot: " + e.getMessage());
-        }
+            if (pageSource == null) throw new IllegalStateException("Android page source is unavailable");
+            Files.writeString(path, pageSource);
+        });
+        AllureAttachments.saveFile(directory.resolve("screenshot.png"), "image/png",
+                path -> Files.write(path, driver.getScreenshotAs(OutputType.BYTES)));
     }
 }

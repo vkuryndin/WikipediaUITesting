@@ -38,7 +38,18 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
+val selectedTestGroup = providers.gradleProperty("testGroup").orNull
+require(selectedTestGroup == null || selectedTestGroup in listOf("smoke", "regression")) {
+    "testGroup must be smoke or regression"
+}
+
+val cleanAllureResults = tasks.register<Delete>("cleanAllureResults") {
+    mustRunAfter(tasks.named("clean"))
+    delete(layout.buildDirectory.dir("allure-results"))
+}
+
 tasks.withType<Test>().configureEach {
+    dependsOn(cleanAllureResults)
     val suite = when (name) {
         "test" -> "Web UI"
         "mobileTest" -> "Mobile UI"
@@ -48,6 +59,7 @@ tasks.withType<Test>().configureEach {
     useTestNG {
         suiteName = "Wikipedia"
         testName = suite
+        selectedTestGroup?.let { includeGroups(it) }
     }
     systemProperty("allure.results.directory",
         layout.buildDirectory.dir("allure-results").get().asFile.absolutePath)
