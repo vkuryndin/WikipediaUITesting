@@ -37,7 +37,7 @@ public abstract class BaseMobilePage {
     }
 
     protected static By text(String value) {
-        return AppiumBy.androidUIAutomator("new UiSelector().text(\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\")");
+        return By.xpath("//*[@text=" + literal(value) + "]");
     }
 
     protected static By clickableText(String scope, String value) {

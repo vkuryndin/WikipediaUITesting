@@ -19,7 +19,7 @@ public final class SearchPage extends BaseMobilePage {
         // The Search Wikipedia field is initially focused and shows its hint.
         if (!Boolean.parseBoolean(input.getAttribute("focused"))) input.click();
         String value = input.getText();
-        if (value != null && !value.isEmpty() && !value.equals(input.getAttribute("hint"))) input.clear();
+        if (!value.isEmpty() && !value.equals(input.getAttribute("hint"))) input.clear();
         input.sendKeys(query);
         hideKeyboard();
     }
@@ -52,7 +52,7 @@ public final class SearchPage extends BaseMobilePage {
         return wait.until(d -> {
             WebElement input = d.findElement(INPUT);
             String value = input.getText();
-            return value != null && (value.isEmpty() || value.equals(input.getAttribute("hint")));
+            return value.isEmpty() || value.equals(input.getAttribute("hint"));
         });
     }
 }

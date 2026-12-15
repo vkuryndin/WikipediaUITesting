@@ -4,7 +4,6 @@ import io.appium.java_client.android.AndroidDriver;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 public final class ArticlePage extends BaseMobilePage {
@@ -72,7 +71,7 @@ public final class ArticlePage extends BaseMobilePage {
     private String waitForMatch(String previous) {
         return wait.until(d -> {
             String current = d.findElements(MATCH).stream().filter(WebElement::isDisplayed)
-                    .map(WebElement::getText).filter(Objects::nonNull).findFirst().orElse("");
+                    .map(WebElement::getText).findFirst().orElse("");
             return MATCH_COUNT.matcher(current).matches() && !current.equals(previous) ? current : null;
         });
     }
