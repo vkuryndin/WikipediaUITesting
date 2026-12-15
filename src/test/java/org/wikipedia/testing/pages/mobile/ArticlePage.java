@@ -20,7 +20,7 @@ public final class ArticlePage extends BaseMobilePage {
     private static final By SAVED_ICON = By.xpath(within("design_bottom_sheet") + "//*[@content-desc='Saved']");
     private static final By SAVED_BUTTON = By.xpath(within("design_bottom_sheet") + "//*[@content-desc='Saved']/ancestor::*[@clickable='true'][1]");
     private static final By OVERFLOW = id("page_toolbar_button_show_overflow_menu");
-    private static final By ARTICLE_HEADING = By.xpath("(//android.webkit.WebView//android.widget.TextView[@heading='true'])[1]");
+    private static final By ARTICLE_HEADING = By.xpath("(//android.webkit.WebView//*[@resource-id='pcs']/android.view.View[1]/android.widget.TextView[1])[1]");
     private static final Pattern MATCH_COUNT = Pattern.compile("[1-9]\\d*\\s*/\\s*[1-9]\\d*");
 
     public ArticlePage(AndroidDriver driver) {
@@ -33,7 +33,7 @@ public final class ArticlePage extends BaseMobilePage {
     }
 
     public String getHeading(String expectedTitle) {
-        // Read the first actual heading independently of the expected text.
+        // Read the title from the article header across Android WebView versions.
         // Wait for the target article to replace any previous WebView content.
         return wait.until(d -> {
             WebElement heading = d.findElement(ARTICLE_HEADING);

@@ -13,6 +13,10 @@ public final class MainPage extends BaseMobilePage {
     private static final By SETTINGS = id("main_drawer_settings_container");
     private static final By SYNC_DISMISS = clickableText(within("fragment_container"), "Not now");
     private static final By ALL_ARTICLES = clickableText(within("fragment_container"), "All articles");
+    private static final By SEARCH_WIDGET_PROMPT = By.xpath(within("design_bottom_sheet")
+            + "//*[@text='A Faster way to Search']");
+    private static final By SEARCH_WIDGET_CLOSE = By.xpath(within("design_bottom_sheet")
+            + "//*[@content-desc='Close']/ancestor-or-self::*[@clickable='true'][1]");
 
     public MainPage(AndroidDriver driver) {
         super(driver);
@@ -54,6 +58,13 @@ public final class MainPage extends BaseMobilePage {
 
     public SearchPage openSearch() {
         selectTab("Search");
+        wait.until(d -> {
+            if (displayed(SEARCH_WIDGET_PROMPT)) {
+                click(SEARCH_WIDGET_CLOSE);
+                invisible(SEARCH_WIDGET_PROMPT);
+            }
+            return displayed(SEARCH_CARD);
+        });
         click(SEARCH_CARD);
         return new SearchPage(driver);
     }
