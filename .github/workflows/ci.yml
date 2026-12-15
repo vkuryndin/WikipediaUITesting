@@ -1,0 +1,321 @@
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: wikipedia-full-regression
+  cancel-in-progress: false
+
+jobs:
+  web:
+    name: Web / ${{ matrix.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: chrome
+            browser: chrome
+            emulation: 'false'
+          - environment: firefox
+            browser: firefox
+            emulation: 'false'
+          - environment: edge
+            browser: edge
+            emulation: 'false'
+          - environment: chrome-mobile
+            browser: chrome
+            emulation: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Run web tests
+        env:
+          BROWSER: ${{ matrix.browser }}
+          EMULATION: ${{ matrix.emulation }}
+        run: |
+          mkdir -p build/ci-diagnostics
+          case "$BROWSER" in
+            chrome) google-chrome --version ;;
+            firefox) firefox --version ;;
+            edge) microsoft-edge --version ;;
+          esac | tee build/ci-diagnostics/browser.txt
+          bash gradlew --no-daemon test -Dweb.headless=true \
+            "-Dweb.browser=$BROWSER" "-Dweb.mobile.emulation=$EMULATION" -PwebForks=2
+      - name: Record job result
+        if: ${{ always() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ matrix.environment }}
+          path: |
+            build/allure-results/
+            build/reports/tests/
+            build/test-results/
+            build/ci-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  mobile:
+    name: Android / API ${{ matrix.api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 37]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Enable KVM
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 666 /dev/kvm
+      - name: Install Appium and Wikipedia APK
+        run: |
+          npm install --global appium@4.1.0
+          appium driver install uiautomator2@10.8.6
+          appium driver list --installed
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50624-r-2026-12-11.apk' \
+            -o "$RUNNER_TEMP/wikipedia.apk"
+      - name: Run Android tests
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis_playstore
+          arch: x86_64
+          channel: stable
+          cores: 2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-boot-timeout: 600
+          script: bash .github/ci/mobile.sh
+      - name: Record job result
+        if: ${{ always() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-android-${{ matrix.api }}
+          path: |
+            build/allure-results/
+            build/reports/tests/
+            build/test-results/
+            build/ci-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  api:
+    name: API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Run API tests
+        run: bash gradlew --no-daemon apiTest
+      - name: Record job result
+        if: ${{ always() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: mkdir -p build/ci-diagnostics && printf '%s\n' "$STATUS" > build/ci-diagnostics/status.txt
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-api
+          path: |
+            build/allure-results/
+            build/reports/tests/
+            build/test-results/
+            build/ci-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  report:
+    name: Allure report
+    needs: [web, mobile, api]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ready: ${{ steps.ready.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: results-*
+          path: ci-artifacts
+      - name: Prepare Allure results
+        id: results
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+
+          expected = {'chrome': 17, 'firefox': 17, 'edge': 17, 'chrome-mobile': 17,
+                      'android-36': 11, 'android-37': 11, 'api': 5}
+          counts = {}
+          complete = True
+          rows = ['## Regression results', '', '| Environment | Actual / expected | Job status |',
+                  '|---|---:|---|']
+          for environment, count in expected.items():
+              artifact = Path('ci-artifacts') / ('results-' + environment)
+              source = artifact / 'allure-results'
+              status_file = artifact / 'ci-diagnostics/status.txt'
+              status = status_file.read_text().strip() if status_file.exists() else 'missing'
+              target = Path('ci-results') / environment
+              target.mkdir(parents=True, exist_ok=True)
+              actual = 0
+              if source.is_dir():
+                  shutil.copytree(source, target, dirs_exist_ok=True)
+                  for path in target.glob('*-result.json'):
+                      result = json.loads(path.read_text(encoding='utf-8'))
+                      labels = result.setdefault('labels', [])
+                      labels[:] = [label for label in labels if label.get('name') != 'ciEnvironment']
+                      labels.append({'name': 'ciEnvironment', 'value': environment})
+                      path.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
+                      actual += 1
+              counts[environment] = actual
+              rows.append(f'| {environment} | {actual} / {count} | {status} |')
+              if actual != count or status != 'success':
+                  complete = False
+          rows.append(f'| **Total** | **{sum(counts.values())} / {sum(expected.values())}** | |')
+          if not complete:
+              rows.append('\nSome jobs failed or did not return all expected results. See the original job logs and artifacts.')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('\n'.join(rows) + '\n')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'complete={str(complete).lower()}\n')
+          if not sum(counts.values()):
+              raise SystemExit('No test results were produced; keeping the previous published Allure report.')
+          PY
+      - name: Restore previous Allure history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ci-history
+          prior=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?name=allure-history&per_page=100" \
+            | jq -r --arg branch "$GITHUB_REF_NAME" --arg run "$GITHUB_RUN_ID" \
+              '[.[].artifacts[] | select(.expired == false and .workflow_run != null and .workflow_run.head_branch == $branch and (.workflow_run.id|tostring) != $run)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [[ -n "$prior" ]]; then
+            gh run download "$prior" --name allure-history --dir ci-history
+            test -s ci-history/history.jsonl
+          else
+            echo 'First run or no unexpired history artifact.'
+          fi
+      - name: Generate unified Allure report
+        id: generate
+        run: |
+          npm install --global allure@3.34.1
+          allure generate --config .github/allure/allurerc.mjs ci-results/*
+          test -s ci-history/history.jsonl
+          if [[ -f allure-report/index.html ]]; then
+            echo 'path=allure-report' >> "$GITHUB_OUTPUT"
+          elif [[ -f allure-report/awesome/index.html ]]; then
+            echo 'path=allure-report/awesome' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Allure did not produce an index.html' >&2
+            exit 1
+          fi
+      - name: Save Allure report
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: ${{ steps.generate.outputs.path }}/
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - name: Save Allure history
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-history
+          path: ci-history/history.jsonl
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
+      - name: Upload GitHub Pages artifact
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ steps.generate.outputs.path }}
+      - name: Mark report ready
+        id: ready
+        run: echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Verify matrix completeness
+        if: ${{ steps.results.outputs.complete != 'true' }}
+        run: |
+          echo 'One or more matrix jobs failed or did not produce the expected results.' >&2
+          exit 1
+
+  pages:
+    name: Publish Allure to GitHub Pages
+    needs: report
+    if: ${{ !cancelled() && needs.report.outputs.ready == 'true' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy report
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,96 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile and analyze
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PMD_VERSION: '7.30.0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Compile and resolve dependencies
+        id: compile
+        run: |
+          mkdir -p build/ci-quality
+          cat > "$RUNNER_TEMP/ci-dependencies.init.gradle" <<'GRADLE'
+          import groovy.json.JsonOutput
+          import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+          import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+          gradle.projectsEvaluated {
+              def project = gradle.rootProject
+              project.tasks.register('ciResolvedDependencies') {
+                  doLast {
+                      def configs = ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath']
+                      def modules = configs.collectMany { name ->
+                          def graph = project.configurations.getByName(name).incoming.resolutionResult
+                          def unresolved = graph.allDependencies.findAll { it instanceof UnresolvedDependencyResult }
+                          if (unresolved) throw new GradleException("Unresolved dependencies in ${name}: ${unresolved*.attempted}")
+                          graph.allComponents.collect { it.id }
+                              .findAll { it instanceof ModuleComponentIdentifier }
+                              .collect { [name: "${it.group}:${it.module}".toString(), version: it.version] }
+                      }.unique().sort { a, b -> (a.name <=> b.name) ?: (a.version <=> b.version) }
+                      def dir = project.layout.buildDirectory.dir('ci-quality').get().asFile
+                      dir.mkdirs()
+                      new File(dir, 'dependencies.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(modules))
+                      new File(dir, 'classpath.txt').text = project.configurations.testCompileClasspath.asPath
+                  }
+              }
+          }
+          GRADLE
+          bash gradlew --no-daemon --init-script "$RUNNER_TEMP/ci-dependencies.init.gradle" compileTestJava ciResolvedDependencies
+      - name: Install PMD
+        id: pmd
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/pmd/pmd/releases/download/pmd_releases%2F${PMD_VERSION}/pmd-dist-${PMD_VERSION}-bin.zip" \
+            -o "$RUNNER_TEMP/pmd.zip"
+          unzip -q "$RUNNER_TEMP/pmd.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/pmd-bin-${PMD_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: PMD static analysis
+        if: ${{ !cancelled() && steps.pmd.outcome == 'success' }}
+        run: |
+          pmd check --dir src --rulesets rulesets/java/quickstart.xml \
+            --aux-classpath "$(cat build/ci-quality/classpath.txt)" --format text \
+            | tee build/ci-quality/pmd.txt
+      - name: CPD duplicate code analysis
+        if: ${{ !cancelled() && steps.pmd.outcome == 'success' }}
+        run: |
+          pmd cpd --dir src --language java --minimum-tokens 100 --format text \
+            | tee build/ci-quality/cpd.txt
+      - name: Scan resolved Maven dependencies (OSV)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .github/ci/check-dependencies.py
+      - name: Upload quality reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-quality
+          path: build/ci-quality/
+          if-no-files-found: warn
+          retention-days: 14
+          overwrite: true
