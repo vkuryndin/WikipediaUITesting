@@ -56,3 +56,22 @@ tasks.withType<Test>().configureEach {
         showStackTraces = true
     }
 }
+
+// Keep the web suite independent of an Android device.
+tasks.named<Test>("test") {
+    exclude("**/tests/mobile/**")
+}
+
+tasks.register<Test>("mobileTest") {
+    group = "verification"
+    description = "Run Wikipedia Android UI tests via Appium"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    include("**/tests/mobile/**/*Test.class")
+    maxParallelForks = 1
+    testLogging {
+        showStandardStreams = true
+    }
+    // Live UI tests must run again even if their source code is unchanged.
+    outputs.upToDateWhen { false }
+}
