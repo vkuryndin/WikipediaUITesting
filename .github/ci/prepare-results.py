@@ -8,6 +8,7 @@ expected = {'chrome': 17, 'firefox': 17, 'edge': 17, 'chrome-mobile': 17,
 counts = {}
 passed_counts = {}
 allowed_skip_counts = {}
+skipped_counts = {}
 category_test = "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateToArticleCategory"
 category_skip_reason = "Category navigation is unavailable in standard mobile view"
 complete = True
@@ -23,6 +24,7 @@ for environment, count in expected.items():
     actual = 0
     passed = 0
     allowed_skips = 0
+    skipped = 0
     category_results = 0
     if source.is_dir():
         shutil.copytree(source, target, dirs_exist_ok=True)
@@ -35,6 +37,8 @@ for environment, count in expected.items():
             actual += 1
             if result.get('fullName') == category_test:
                 category_results += 1
+            if result.get('status') == 'skipped':
+                skipped += 1
             if result.get('status') == 'passed':
                 passed += 1
             elif (environment == 'chrome-mobile'
@@ -45,6 +49,7 @@ for environment, count in expected.items():
     counts[environment] = actual
     passed_counts[environment] = passed
     allowed_skip_counts[environment] = allowed_skips
+    skipped_counts[environment] = skipped
     rows.append(f'| {environment} | {actual} / {count} | {passed} | {allowed_skips} | {status} |')
     if (actual != count or passed + allowed_skips != count
             or allowed_skips > 1 or (allowed_skips == 1 and category_results != 1)
@@ -57,5 +62,8 @@ with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
     summary.write('\n'.join(rows) + '\n')
 with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
     output.write(f'complete={str(complete).lower()}\n')
+    output.write(f'passed={sum(passed_counts.values())}\n')
+    output.write(f'expected={sum(expected.values())}\n')
+    output.write(f'skipped={sum(skipped_counts.values())}\n')
 if not sum(counts.values()):
     raise SystemExit('No test results were produced; keeping the previous published Allure report.')

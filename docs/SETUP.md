@@ -333,7 +333,7 @@ HTML-отчёт: `build/reports/tests/mobileTest/index.html`. При ошибк�
 
 Для веб-тестов используется отдельная команда `.\gradlew.bat test`.
 
-В CI тесты выполняются на Android 16 и Android 17, в трёх настольных браузерах и в режиме мобильной эмуляции Chrome; также выполняются API-тесты. Подробности приведены в [CI.md](CI.md).
+В CI тесты выполняются на Android 16 и Android 17, в трёх настольных браузерах и в режиме мобильной эмуляции Chrome; также выполняются API-тесты. Для отдельных проверок доступны ручные workflows Chrome Mobile Tests, Android 16 Tests, Android 17 Tests и Wikipedia Connectivity Diagnostics. Подробности приведены в [CI.md](CI.md).
 
 
 ## 13. Полный прогон и отчёт Allure
@@ -368,6 +368,8 @@ allure open
 
 Скриншоты и исходное представление интерфейса прикрепляются при падении UI-теста. Для API сохраняются запросы и ответы.
 
+Для публикации объединённого CI-отчёта в GitHub Pages в настройках репозитория **Settings → Pages → Build and deployment → Source** выбирается **GitHub Actions**. Используется существующий Full CI with Allure reports. Бейдж Vulnerabilities обновляется после General Build, Tests — после Full CI в основной ветке; ветка `badges` создаётся автоматически при первом обновлении при наличии разрешения на запись.
+
 ## 14. Настройки и диагностика
 
 Системные свойства `web.*`, `mobile.*` и `api.*`, переданные через `-D`, имеют приоритет над `config.properties`.
@@ -393,6 +395,7 @@ API-тесты требуют только Java и сетевого доступ
 | ADB не найден | Проверить `ANDROID_HOME`, путь к `adb.exe` и параметр `mobile.adb.path` |
 | Устройство отсутствует или offline | `adb devices -l`, проверить UDID и завершение загрузки |
 | Wikipedia отсутствует | `adb shell pm path org.wikipedia`, установить APK и завершить onboarding |
+| Тайм-аут поисковых подсказок | Два сценария автоматически повторяют запрос один раз, кроме распознанной страницы HTTP 429; детали доступны в Allure |
 | Тайм-аут элемента UI | Открыть отчёт Gradle, скриншот и HTML/XML из `build/ui-diagnostics/` |
 | HTTP 429 | Проверить доступность Wikipedia через workflow Connectivity Diagnostics, прекратить повторные запросы при ограничении |
 | Gradle Wrapper в Linux без права исполнения | В локальном Git выполнить `git update-index --chmod=+x gradlew`, затем зафиксировать изменение |

@@ -58,4 +58,7 @@ print('\n'.join(lines))
 if os.environ.get('GITHUB_STEP_SUMMARY'):
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
         summary.write('\n## Dependency vulnerabilities\n\n' + '\n'.join(lines) + '\n')
+if os.environ.get('GITHUB_OUTPUT'):
+    with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+        output.write(f'findings={len(findings)}\n')
 raise SystemExit(1 if findings else 0)

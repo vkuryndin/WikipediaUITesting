@@ -17,6 +17,8 @@ jobs:
     name: Compilation and code quality
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      findings: ${{ steps.osv.outputs.findings }}
     env:
       PMD_VERSION: '7.30.0'
     steps:
@@ -45,6 +47,7 @@ jobs:
         if: ${{ !cancelled() && steps.pmd.outcome == 'success' }}
         run: bash .github/ci/build.sh cpd
       - name: OSV dependency vulnerability scan
+        id: osv
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: python3 .github/ci/check-dependencies.py
       - name: Upload quality reports
@@ -56,3 +59,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           overwrite: true
+
+  badge:
+    name: Publish vulnerabilities badge
+    needs: build
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Publish OSV result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FINDINGS: ${{ needs.build.outputs.findings }}
+        run: python3 .github/ci/publish-badge.py vulnerabilities

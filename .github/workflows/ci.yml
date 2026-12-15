@@ -187,6 +187,9 @@ jobs:
       actions: read
     outputs:
       complete: ${{ steps.results.outputs.complete }}
+      passed: ${{ steps.results.outputs.passed }}
+      expected: ${{ steps.results.outputs.expected }}
+      skipped: ${{ steps.results.outputs.skipped }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -266,3 +269,25 @@ jobs:
       - name: Deploy report
         id: deployment
         uses: actions/deploy-pages@v4
+
+  badge:
+    name: Publish tests badge
+    needs: report
+    if: ${{ !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Publish regression result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPLETE: ${{ needs.report.outputs.complete }}
+          PASSED: ${{ needs.report.outputs.passed }}
+          EXPECTED: ${{ needs.report.outputs.expected }}
+          SKIPPED: ${{ needs.report.outputs.skipped }}
+        run: python3 .github/ci/publish-badge.py tests
