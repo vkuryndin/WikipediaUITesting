@@ -33,7 +33,10 @@ public abstract class BaseWebTest {
             if ("Wikimedia Error".equals(driver.getTitle())
                     && driver.findElement(By.tagName("body")).getText().contains("429, Too many requests")) {
                 rateLimited = true;
-                Allure.addAttachment("External service status", "Wikimedia returned HTTP 429. Further requests in this test process are stopped.");
+                Allure.attachment(
+                        "External service status",
+                        "Wikimedia returned HTTP 429. Further requests in this test process are stopped."
+                );
             }
         } catch (WebDriverException ignored) {
             // Preserve the original failure if the browser is no longer available.
