@@ -10,9 +10,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.hamcrest.Matchers.*;
-import static org.testng.Assert.*;
-import static org.wikipedia.testing.data.WikipediaTestData.*;
+import static org.hamcrest.Matchers.blankOrNullString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+import static org.wikipedia.testing.data.WikipediaTestData.JAVA_TITLE;
+import static org.wikipedia.testing.data.WikipediaTestData.NONEXISTENT_TITLE;
+import static org.wikipedia.testing.data.WikipediaTestData.SELENIUM_RU_TITLE;
+import static org.wikipedia.testing.data.WikipediaTestData.SELENIUM_TITLE;
 
 public final class WikipediaApiTest {
 

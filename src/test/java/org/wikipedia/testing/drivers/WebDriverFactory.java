@@ -11,6 +11,7 @@ import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
 import org.wikipedia.testing.config.TestConfig;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -48,6 +49,8 @@ public final class WebDriverFactory {
             if (!userAgent.equals(readUserAgent(driver))) {
                 throw new IllegalStateException("Browser did not apply the project User-Agent");
             }
+            driver.manage().timeouts().pageLoadTimeout(
+                    Duration.ofSeconds(TestConfig.getPositiveInt("web.page.load.timeout.seconds")));
             driver.manage().window()
                     .setSize(new Dimension(width, height));
             return driver;

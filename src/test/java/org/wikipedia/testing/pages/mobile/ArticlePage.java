@@ -20,6 +20,8 @@ public final class ArticlePage extends BaseMobilePage {
     private static final By SAVED_ICON = By.xpath(within("design_bottom_sheet") + "//*[@content-desc='Saved']");
     private static final By SAVED_BUTTON = By.xpath(within("design_bottom_sheet") + "//*[@content-desc='Saved']/ancestor::*[@clickable='true'][1]");
     private static final By OVERFLOW = id("page_toolbar_button_show_overflow_menu");
+    private static final By ARTICLE_TEXT = By.xpath("//android.webkit.WebView//*[@resource-id='pcs']//android.widget.TextView[@text]");
+    private static final Pattern RUSSIAN_TEXT = Pattern.compile("\\p{IsCyrillic}{2,}\\s+\\p{IsCyrillic}{2,}");
     private static final By ARTICLE_HEADING = By.xpath("(//android.webkit.WebView//*[@resource-id='pcs']/android.view.View[1]/android.widget.TextView[1])[1]");
     private static final By DONATION_CLOSE = By.xpath(within("dialogContainer")
             + "[.//*[@resource-id=" + literal(PREFIX + "positiveButton") + " and @text='Donate now']]"
@@ -50,6 +52,14 @@ public final class ArticlePage extends BaseMobilePage {
             String actual = heading.getText();
             return expectedTitle.equals(actual) && heading.isDisplayed() ? actual : null;
         });
+    }
+
+    public boolean hasRussianText() {
+        // Check actual article content; the title Java alone does not identify the language.
+        return wait.until(d -> d.findElements(ARTICLE_TEXT).stream()
+                .filter(WebElement::isDisplayed)
+                .map(WebElement::getText)
+                .anyMatch(value -> RUSSIAN_TEXT.matcher(value).find()));
     }
 
     public void navigateToSection(String section) {

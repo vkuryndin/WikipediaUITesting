@@ -2,6 +2,7 @@ package org.wikipedia.testing.pages.web.components;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.wikipedia.testing.pages.web.BaseWebPage;
 
@@ -16,7 +17,7 @@ public final class ArticleReferences extends BaseWebPage {
     }
 
     public String navigateTo(String referencePrefix) {
-        var link = waitClickable(By.cssSelector("a.mw-selflink-fragment[href^='#" + referencePrefix + "']"));
+        WebElement link = waitClickable(By.cssSelector("a.mw-selflink-fragment[href^='#" + referencePrefix + "']"));
         String href = java.util.Objects.requireNonNull(link.getDomAttribute("href"), "Citation href is missing");
         String referenceId = href.substring(1);
         link.click();

@@ -58,13 +58,11 @@ public final class MainPage extends BaseMobilePage {
 
     public SearchPage openSearch() {
         selectTab("Search");
-        wait.until(d -> {
-            if (displayed(SEARCH_WIDGET_PROMPT)) {
-                click(SEARCH_WIDGET_CLOSE);
-                invisible(SEARCH_WIDGET_PROMPT);
-            }
-            return displayed(SEARCH_CARD);
-        });
+        wait.until(d -> displayed(SEARCH_WIDGET_PROMPT) || displayed(SEARCH_CARD));
+        if (displayed(SEARCH_WIDGET_PROMPT)) {
+            click(SEARCH_WIDGET_CLOSE);
+            invisible(SEARCH_WIDGET_PROMPT);
+        }
         click(SEARCH_CARD);
         return new SearchPage(driver);
     }

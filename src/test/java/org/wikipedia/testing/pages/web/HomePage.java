@@ -68,7 +68,17 @@ public class HomePage extends BaseWebPage {
     private static By suggestion(String articleTitle) {
         return By.xpath("//div[@class='suggestions-dropdown']"
                 + "//a[contains(@class,'suggestion-link')]"
-                + "[.//h3[normalize-space(.)='" + articleTitle + "']]");
+                + "[.//h3[normalize-space(.)=" + xpathLiteral(articleTitle) + "]]");
+    }
+
+    private static String xpathLiteral(String value) {
+        if (!value.contains("'")) {
+            return "'" + value + "'";
+        }
+        if (!value.contains("\"")) {
+            return "\"" + value + "\"";
+        }
+        return "concat('" + String.join("', \"'\", '", value.split("'", -1)) + "')";
     }
 
     public boolean hasSuggestion(String articleTitle) {

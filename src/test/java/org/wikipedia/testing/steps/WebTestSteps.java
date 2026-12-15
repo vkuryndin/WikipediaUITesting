@@ -2,9 +2,11 @@ package org.wikipedia.testing.steps;
 
 import io.qameta.allure.Allure;
 import org.openqa.selenium.WebDriver;
+import org.wikipedia.testing.config.TestConfig;
 import org.wikipedia.testing.pages.web.ArticlePage;
 import org.wikipedia.testing.pages.web.HomePage;
-import org.wikipedia.testing.config.TestConfig;
+
+import static org.testng.Assert.assertEquals;
 
 public final class WebTestSteps {
 
@@ -27,6 +29,13 @@ public final class WebTestSteps {
             driver.get(TestConfig.getHttpOrigin("web.article.base.url") + path);
             return new ArticlePage(driver);
         });
+    }
+
+    public ArticlePage openArticleByPath(String path, String expectedTitle) {
+        ArticlePage article = openArticleByPath(path);
+        Allure.step("Verify source article: " + expectedTitle,
+                () -> assertEquals(article.getHeading(), expectedTitle, "Unexpected source article heading"));
+        return article;
     }
 
     public ArticlePage openArticle(String query) {

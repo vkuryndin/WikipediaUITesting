@@ -6,7 +6,10 @@ import org.wikipedia.testing.pages.mobile.SearchPage;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
-import static org.wikipedia.testing.data.MobileTestData.*;
+import static org.wikipedia.testing.data.MobileTestData.JAVASCRIPT_TITLE;
+import static org.wikipedia.testing.data.MobileTestData.JAVA_QUERY;
+import static org.wikipedia.testing.data.MobileTestData.JAVA_TITLE;
+import static org.wikipedia.testing.data.MobileTestData.NO_RESULTS_QUERY;
 
 public final class MobileSearchTest extends BaseMobileTest {
     @DataProvider(name = "articleQueries")

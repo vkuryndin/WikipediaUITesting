@@ -11,8 +11,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import static org.wikipedia.testing.data.WikipediaTestData.ARTICLE_URL_PREFIX;
+
 public final class MobileTestSteps {
-    private static final String ARTICLE_BASE_URL = "https://en.wikipedia.org/wiki/";
     private final AndroidDriver driver;
     private final MainPage main;
 
@@ -43,9 +44,27 @@ public final class MobileTestSteps {
             return article;
         });
     }
+
+    public ArticlePage reopenArticleForCleanup(String title) {
+        try {
+            return openArticleByLink(title);
+        } catch (RuntimeException firstError) {
+            // Restart only if opening the article for cleanup failed.
+            try {
+                String appPackage = TestConfig.get("mobile.app.package");
+                driver.terminateApp(appPackage);
+                driver.activateApp(appPackage);
+                return openArticleByLink(title);
+            } catch (RuntimeException recoveryError) {
+                recoveryError.addSuppressed(firstError);
+                throw recoveryError;
+            }
+        }
+    }
+
     public ArticlePage openArticleByLink(String title) {
         return Allure.step("Open article by deep link: " + title, () -> {
-            String url = ARTICLE_BASE_URL + URLEncoder.encode(title.replace(' ', '_'), StandardCharsets.UTF_8);
+            String url = ARTICLE_URL_PREFIX + URLEncoder.encode(title.replace(' ', '_'), StandardCharsets.UTF_8);
             driver.executeScript("mobile: deepLink", Map.of(
                     "url", url,
                     "package", TestConfig.get("mobile.app.package")));

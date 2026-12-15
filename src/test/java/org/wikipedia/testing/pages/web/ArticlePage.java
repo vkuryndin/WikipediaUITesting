@@ -34,6 +34,14 @@ public class ArticlePage extends BaseWebPage {
         return getText(ARTICLE_HEADING);
     }
 
+    public void navigateBack() {
+        driver.navigate().back();
+    }
+
+    public void navigateForward() {
+        driver.navigate().forward();
+    }
+
     public void clickArticleLink(String articleUrl) {
         click(By.cssSelector("p a[href='" + articleUrl + "']"));
     }

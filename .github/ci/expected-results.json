@@ -1,0 +1,155 @@
+{
+  "web": [
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldDisplayArticleRevisionHistory",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateBackAndForward",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateBetweenArticles",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateToArticleCategory",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateToArticleSection",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateToDiscussionAndBack",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldNavigateToReference",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldOpenAndCloseMediaViewer",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.ArticleNavigationTest.shouldSwitchArticleLanguage",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.HomePageTest.shouldDisplayHomePageElements",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldClearSearchQueryAndHideSuggestions",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldDisplayNoResultsForNonexistentArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldDisplaySuggestionsAndOpenArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldFindArticle",
+      "parameters": {
+        "arg0": "Java (programming language)",
+        "arg1": "Java (programming language)"
+      }
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldFindArticle",
+      "parameters": {
+        "arg0": "Python (programming language)",
+        "arg1": "Python (programming language)"
+      }
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldFindArticle",
+      "parameters": {
+        "arg0": "Selenium (software)",
+        "arg1": "Selenium (software)"
+      }
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.web.SearchTest.shouldSearchUsingEnterKey",
+      "parameters": {}
+    }
+  ],
+  "mobile": [
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileArticleTest.shouldFindTextInArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileArticleTest.shouldNavigateToSection",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileArticleTest.shouldSaveArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileArticleTest.shouldSwitchArticleLanguage",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileNavigationTest.shouldOpenArticleFromHistory",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileNavigationTest.shouldOpenSettings",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldClearQuery",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldFindArticle",
+      "parameters": {
+        "arg0": "Java",
+        "arg1": "Java (programming language)"
+      }
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldFindArticle",
+      "parameters": {
+        "arg0": "JavaScript",
+        "arg1": "JavaScript"
+      }
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldOpenArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.mobile.MobileSearchTest.shouldShowNoResults",
+      "parameters": {}
+    }
+  ],
+  "api": [
+    {
+      "fullName": "org.wikipedia.testing.tests.api.WikipediaApiTest.shouldFindArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.api.WikipediaApiTest.shouldReportMissingArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.api.WikipediaApiTest.shouldRetrieveArticle",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.api.WikipediaApiTest.shouldRetrieveRevisionHistory",
+      "parameters": {}
+    },
+    {
+      "fullName": "org.wikipedia.testing.tests.api.WikipediaApiTest.shouldRetrieveRussianLanguageLink",
+      "parameters": {}
+    }
+  ]
+}

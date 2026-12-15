@@ -30,10 +30,8 @@ public abstract class BaseWebPage {
     }
 
     private <T> T waitOnPage(Function<WebDriver, T> condition) {
-        return wait.until(d -> {
-            DonationBanner.suppress(d);
-            return condition.apply(d);
-        });
+        DonationBanner.suppress(driver);
+        return wait.until(condition);
     }
 
     protected WebElement waitVisible(By locator) {

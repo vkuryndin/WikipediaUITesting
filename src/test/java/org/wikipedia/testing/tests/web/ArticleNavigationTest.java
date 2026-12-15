@@ -31,9 +31,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify navigation between Wikipedia articles", groups = {"regression"})
     public void shouldNavigateBetweenArticles() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected source article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         String targetUrl = PYTHON_URL;
 
@@ -46,9 +44,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify switching article language", groups = {"regression"})
     public void shouldSwitchArticleLanguage() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected source article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         assertEquals(articlePage.getDocumentLanguage(), "en", "Unexpected source article language");
 
@@ -66,9 +62,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify browser back and forward navigation", groups = {"regression"})
     public void shouldNavigateBackAndForward() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected source article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         String sourceUrl = articlePage.getCurrentUrl();
 
@@ -80,12 +74,12 @@ public class ArticleNavigationTest extends BaseWebTest {
         assertEquals(articlePage.getHeading(), PYTHON_TITLE);
         assertEquals(articlePage.getCurrentUrl(), targetUrl);
 
-        driver.navigate().back();
+        articlePage.navigateBack();
 
         assertEquals(articlePage.getHeading(), SELENIUM_TITLE);
         assertEquals(articlePage.getCurrentUrl(), sourceUrl);
 
-        driver.navigate().forward();
+        articlePage.navigateForward();
 
         assertEquals(articlePage.getHeading(), PYTHON_TITLE);
         assertEquals(articlePage.getCurrentUrl(), targetUrl);
@@ -93,9 +87,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify article table of contents navigation", groups = {"regression"})
     public void shouldNavigateToArticleSection() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         articlePage.navigateToSection(HISTORY_SECTION);
 
@@ -112,9 +104,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify navigation from citation to reference", groups = {"regression"})
     public void shouldNavigateToReference() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         String referenceId = articlePage.navigateToReference(SELENIUM_REFERENCE_PREFIX);
 
@@ -133,9 +123,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify navigation between article and discussion", groups = {"regression"})
     public void shouldNavigateToDiscussionAndBack() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         articlePage.navigateToTab(SELENIUM_DISCUSSION_PATH);
 
@@ -148,9 +136,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify article revision history", groups = {"regression"})
     public void shouldDisplayArticleRevisionHistory() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         articlePage.navigateToTab(SELENIUM_REVISION_PATH);
 
@@ -161,9 +147,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify navigation to article category", groups = {"regression"})
     public void shouldNavigateToArticleCategory() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         if (TestConfig.getBoolean("web.mobile.emulation")
                 && articlePage.isMobileInterface()) {
@@ -181,9 +165,7 @@ public class ArticleNavigationTest extends BaseWebTest {
 
     @Test(description = "Verify article media viewer", groups = {"regression"})
     public void shouldOpenAndCloseMediaViewer() {
-        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH);
-
-        assertEquals(articlePage.getHeading(), SELENIUM_TITLE, "Unexpected article heading");
+        ArticlePage articlePage = steps.openArticleByPath(SELENIUM_PATH, SELENIUM_TITLE);
 
         String articleUrl = articlePage.getCurrentUrl();
 

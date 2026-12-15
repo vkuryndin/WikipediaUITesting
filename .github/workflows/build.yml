@@ -33,6 +33,8 @@ jobs:
           java-version: '17'
       - name: Set up Gradle and cache dependencies
         uses: gradle/actions/setup-gradle@v5
+      - name: Test regression validation script
+        run: python3 -m unittest discover -s .github/ci -p 'test_*.py' -v
       - name: Compile tests and resolve dependencies
         id: compile
         run: bash .github/ci/build.sh compile
